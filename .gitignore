@@ -25,6 +25,7 @@ Thumbs.db
 
 # Dokumen internal & instruksi AI (tidak dipush)
 /doc/
+/diagram/
 CLAUDE.md
 CLAUDE.local.md
 /.claude/
