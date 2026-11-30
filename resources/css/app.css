@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+/* Token desain Hureeya — diambil dari prototipe (doc/design.md §6) */
+@theme {
+    --font-sans: 'Inter', system-ui, sans-serif;
+    --font-serif: 'Playfair Display', Georgia, serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --color-canvas: #fafaf7;
+    --color-warm: #eee8db;
+    --color-surface: #fff;
+    --color-photo: #e2dacb;
+    --color-ink: #111;
+    --color-ink-2: #6b6358;
+    --color-accent: #7a5a2b;
+    --color-accent-strong: #5e4420;
+    --color-banner: #fce4e0;
+    --color-on-banner: #5a2d1e;
+    --color-line: #e6e3dc;
+    --color-line-strong: #8a8378;
+    --color-success: #2e6b4a;
+    --color-success-subtle: #e6f0ea;
+    --color-error: #a4262c;
+}
