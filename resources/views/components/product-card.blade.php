@@ -6,9 +6,9 @@
     $url = url('/produk/'.$product->slug);
 @endphp
 <article {{ $attributes->class(['group', 'flex h-full flex-col' => $fill]) }}>
-    <a href="{{ $url }}" @class(['relative block overflow-hidden bg-photo', 'flex-1' => $fill]) tabindex="-1" aria-hidden="true">
+    <a href="{{ $url }}" @class(['relative block overflow-hidden bg-photo', 'min-h-0 flex-1' => $fill]) tabindex="-1" aria-hidden="true">
         <img src="{{ $image?->url ?? asset('img/placeholder-product.svg') }}" alt="" loading="lazy"
-             @class(['w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.02]', 'h-full' => $fill, $ratio => ! $fill])>
+             @class(['w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.02]', 'absolute inset-0 h-full' => $fill, $ratio => ! $fill])>
         @if ($product->is_new)
             <span class="absolute left-3 top-3 bg-ink px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-canvas">New</span>
         @endif
