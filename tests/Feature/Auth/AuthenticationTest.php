@@ -57,6 +57,27 @@ class AuthenticationTest extends TestCase
             ->assertSee('Format email tidak valid.')->assertSee('aria-invalid="true"', false);
     }
 
+    public function test_unapproved_resellers_cannot_log_in(): void
+    {
+        $pending = User::factory()->reseller('pending')->create();
+        $this->post('/masuk', ['email' => $pending->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['email' => 'Akun reseller Anda sedang ditinjau admin. Anda dapat masuk setelah akun disetujui.']);
+        $this->assertGuest();
+
+        $rejected = User::factory()->reseller('rejected')->create();
+        $this->post('/masuk', ['email' => $rejected->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['email' => 'Pendaftaran reseller Anda tidak disetujui. Hubungi admin Hureeya untuk informasi lebih lanjut.']);
+        $this->assertGuest();
+
+        // Kata sandi salah tetap memberi pesan umum, tidak membocorkan status.
+        $this->post('/masuk', ['email' => $pending->email, 'password' => 'salah'])
+            ->assertSessionHasErrors(['email' => 'Email atau kata sandi salah.']);
+
+        $approved = User::factory()->reseller()->create();
+        $this->post('/masuk', ['email' => $approved->email, 'password' => 'password']);
+        $this->assertAuthenticatedAs($approved);
+    }
+
     public function test_users_can_logout(): void
     {
         $user = User::factory()->create();

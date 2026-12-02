@@ -52,7 +52,21 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // FR-28: callback hanya jalan setelah kata sandi benar; reseller yang belum disetujui tidak dilogin.
+        $blocked = null;
+        $allowed = function ($user) use (&$blocked) {
+            $blocked = $user->role === 'reseller' && $user->reseller_status !== 'approved' ? $user->reseller_status : null;
+
+            return $blocked === null;
+        };
+
+        if (! Auth::attemptWhen($this->only('email', 'password'), $allowed, $this->boolean('remember'))) {
+            if ($blocked) {
+                throw ValidationException::withMessages(['email' => $blocked === 'rejected'
+                    ? 'Pendaftaran reseller Anda tidak disetujui. Hubungi admin Hureeya untuk informasi lebih lanjut.'
+                    : 'Akun reseller Anda sedang ditinjau admin. Anda dapat masuk setelah akun disetujui.']);
+            }
+
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
