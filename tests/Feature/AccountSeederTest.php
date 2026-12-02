@@ -25,6 +25,16 @@ class AccountSeederTest extends TestCase
         $this->assertTrue($admin->isAdmin());
     }
 
+    public function test_existing_account_with_admin_email_is_not_promoted(): void
+    {
+        $squatter = User::factory()->create(['email' => 'admin@test.local']);
+        config(['app.admin_email' => 'admin@test.local', 'app.admin_password' => 'rahasia123']);
+
+        $this->seed(AccountSeeder::class);
+
+        $this->assertSame('customer', $squatter->fresh()->role);
+    }
+
     public function test_new_user_defaults_to_customer(): void
     {
         $user = User::factory()->create()->fresh();

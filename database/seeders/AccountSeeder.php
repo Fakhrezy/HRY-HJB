@@ -23,8 +23,16 @@ class AccountSeeder extends Seeder
             return;
         }
 
+        // Jangan pernah mempromosikan akun yang sudah ada (bisa didaftarkan orang lain lebih dulu).
+        if (User::where('email', $email)->exists()) {
+            $this->command?->info('Akun dengan ADMIN_EMAIL sudah ada, tidak diubah.');
+
+            return;
+        }
+
         // role tidak fillable (cegah mass assignment dari form), jadi pakai forceFill.
-        User::firstOrNew(['email' => $email])->forceFill([
+        (new User)->forceFill([
+            'email' => $email,
             'name' => 'Admin',
             'password' => $password,
             'role' => 'admin',
