@@ -40,7 +40,9 @@ class ProductPageTest extends TestCase
             ->assertOk()
             ->assertSee('Habis')
             ->assertSee('Kabari saya')
-            ->assertSee('name="phone"', false);
+            ->assertSee('name="phone"', false)
+            // tombol beli sudah nonaktif di HTML server, tidak bergantung pada JS
+            ->assertSee('stock < 1" disabled', false);
     }
 
     public function test_similar_products_prefer_same_category_then_siblings(): void

@@ -93,7 +93,7 @@
                     </div>
 
                     <div class="mt-8 flex flex-col gap-3">
-                        <button type="submit" class="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40" :disabled="! variant || stock < 1"
+                        <button type="submit" class="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40" :disabled="! variant || stock < 1" @disabled(($first['stock'] ?? 0) < 1)
                                 x-text="variant && stock < 1 ? 'Habis' : 'Tambahkan ke Keranjang'">Tambahkan ke Keranjang</button>
                         <button type="button" class="btn btn-secondary w-full" x-show="variant && stock < 1" x-cloak @click="notify = true">Kabari saya</button>
                     </div>
