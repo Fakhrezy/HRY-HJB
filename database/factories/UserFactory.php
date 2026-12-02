@@ -33,6 +33,24 @@ class UserFactory extends Factory
         ];
     }
 
+    public function admin(): static
+    {
+        return $this->state(fn () => ['role' => 'admin']);
+    }
+
+    /** Reseller; status approved butuh level (default Bronze dari AccountSeeder atau dibuat baru). */
+    public function reseller(string $status = 'approved', float $discount = 10): static
+    {
+        return $this->state(fn () => [
+            'role' => 'reseller',
+            'reseller_status' => $status,
+            'reseller_level_id' => $status === 'approved'
+                ? \App\Models\ResellerLevel::firstOrCreate(['discount_percent' => $discount], ['name' => "Level {$discount}%"])->id
+                : null,
+            'approved_at' => $status === 'approved' ? now() : null,
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */
