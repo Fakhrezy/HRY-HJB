@@ -1,3 +1,3 @@
-{{-- Harga satuan produk. Fase 2: diganti App\Support\Pricing::unitPrice() untuk reseller. --}}
+{{-- Harga satuan sesuai pengguna yang login (eceran / grosir reseller). --}}
 @props(['product', 'as' => 'span'])
-<{{ $as }} {{ $attributes->class('price') }}>{{ rupiah($product->price) }}</{{ $as }}>
+<{{ $as }} {{ $attributes->class('price') }}>{{ rupiah(\App\Support\Pricing::unitPrice($product, auth()->user())) }}</{{ $as }}>
