@@ -38,6 +38,8 @@ class PasswordResetTest extends TestCase
 
         $this->post('/lupa-sandi', ['email' => 'tidak-ada@example.com'])->assertSessionHas('status', $sent)->assertSessionHasNoErrors();
         $this->post('/lupa-sandi', ['email' => $user->email])->assertSessionHas('status', $sent);
+        // Permintaan kedua (throttled oleh broker) tetap pesan yang sama.
+        $this->post('/lupa-sandi', ['email' => $user->email])->assertSessionHas('status', $sent)->assertSessionHasNoErrors();
 
         Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
             $mail = $notification->toMail($user);

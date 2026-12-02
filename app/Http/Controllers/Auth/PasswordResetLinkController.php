@@ -30,11 +30,9 @@ class PasswordResetLinkController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        $status = Password::sendResetLink($request->only('email'));
+        Password::sendResetLink($request->only('email'));
 
-        // Email tak terdaftar mendapat pesan yang sama dengan sukses agar tidak bisa dipakai menebak akun.
-        return $status === Password::RESET_THROTTLED
-            ? back()->withInput($request->only('email'))->withErrors(['email' => __($status)])
-            : back()->with('status', __(Password::RESET_LINK_SENT));
+        // Apa pun hasilnya (terkirim, email tak terdaftar, throttled) pesannya sama, agar tidak bisa dipakai menebak akun.
+        return back()->with('status', __(Password::RESET_LINK_SENT));
     }
 }

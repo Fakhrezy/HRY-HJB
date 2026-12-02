@@ -30,7 +30,7 @@ Route::middleware('guest')->group(function () {
         ->name('password.request');
 
     Route::post('lupa-sandi', [PasswordResetLinkController::class, 'store'])
-        ->name('password.email');
+        ->middleware('throttle:6,1')->name('password.email');
 
     Route::get('reset-sandi/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
