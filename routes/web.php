@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/katalog/{category:slug?}', [CatalogController::class, 'index'])->name('catalog');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
