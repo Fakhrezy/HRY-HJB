@@ -26,23 +26,30 @@ class Category extends Model
     /**
      * Kategori induk aktif + sub-kategori aktif, dengan jumlah produk aktif
      * (products_total = milik sendiri + anak). Untuk navbar, footer, beranda.
+     * Cache berisi array biasa: store database Laravel 13 tidak meng-unserialize objek.
      */
     public static function nav(): Collection
     {
-        return Cache::rememberForever('nav', function () {
+        $tree = Cache::rememberForever('nav', function () {
             $all = static::where('is_active', true)
                 ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
                 ->orderBy('sort')
-                ->get();
+                ->get(['id', 'parent_id', 'name', 'slug']);
+            $row = fn (Category $c) => ['name' => $c->name, 'slug' => $c->slug, 'products_count' => $c->products_count];
 
-            return $all->whereNull('parent_id')->map(function (Category $parent) use ($all) {
-                $children = $all->where('parent_id', $parent->id)->values();
-                $parent->setRelation('children', $children);
-                $parent->products_total = $parent->products_count + $children->sum('products_count');
+            return $all->whereNull('parent_id')->map(function (Category $parent) use ($all, $row) {
+                $children = $all->where('parent_id', $parent->id)->map($row)->values()->all();
 
-                return $parent;
-            })->values();
+                return $row($parent) + [
+                    'children' => $children,
+                    'products_total' => $parent->products_count + array_sum(array_column($children, 'products_count')),
+                ];
+            })->values()->all();
         });
+
+        return collect($tree)->map(fn (array $c) => (object) ([
+            'children' => collect($c['children'])->map(fn (array $k) => (object) $k),
+        ] + $c));
     }
 
     public function parent(): BelongsTo

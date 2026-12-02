@@ -41,5 +41,9 @@ class ShopLayoutTest extends TestCase
 
         Category::factory()->create(['name' => 'Gamis']);
         $this->assertSame(['Hijab', 'Gamis'], Category::nav()->pluck('name')->all());
+
+        // isi cache harus array biasa (store database menolak objek)
+        $this->assertIsArray(\Illuminate\Support\Facades\Cache::get('nav'));
+        $this->assertStringNotContainsString('O:', serialize(\Illuminate\Support\Facades\Cache::get('nav')));
     }
 }
