@@ -65,6 +65,22 @@ class CatalogTest extends TestCase
         $this->get('/katalog?urut=termurah')->assertSeeInOrder(['Pashmina Satin Rania', 'Pashmina Voile Aisha', 'Gamis Satin Kirana']);
     }
 
+    public function test_sidebar_lists_facets_with_counts_and_slider_ends_mean_no_limit(): void
+    {
+        $kazami = Brand::factory()->create(['name' => 'Kazami', 'slug' => 'kazami']);
+        $tiws = Brand::factory()->create(['name' => 'TIWS', 'slug' => 'tiws']);
+        $this->product('Kazami Satu', ['brand_id' => $kazami->id]);
+        $this->product('Kazami Dua', ['brand_id' => $kazami->id]);
+        $this->product('Gamis Mewah', ['brand_id' => $tiws->id, 'price' => 750000]);
+
+        $this->get('/katalog?brand[]=kazami')
+            ->assertSee('name="brand[]" value="kazami" class="checkbox" checked', false)
+            ->assertSeeInOrder(['Kazami', '2', 'TIWS', '1'])
+            ->assertSee('Hapus semua');
+
+        $this->get('/katalog?min=50000&max=500000')->assertSee('Gamis Mewah');
+    }
+
     public function test_paginates_twelve_per_page(): void
     {
         foreach (range(1, 13) as $i) {

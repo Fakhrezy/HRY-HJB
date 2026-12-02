@@ -38,6 +38,10 @@ class CatalogController extends Controller
             'urut' => 'nullable|in:'.implode(',', array_keys(self::SORTS)),
         ]);
 
+        // Ujung slider = tanpa batas
+        if (($f['min'] ?? 0) <= self::PRICE_MIN) unset($f['min']);
+        if (($f['max'] ?? PHP_INT_MAX) >= self::PRICE_MAX) unset($f['max']);
+
         // Lingkup halaman: kategori ini + sub-kategori aktifnya (atau semua produk aktif)
         $scope = Product::where('is_active', true)
             ->when($category, fn (Builder $q) => $q->whereIn('category_id', $category->children()->where('is_active', true)->pluck('id')->push($category->id)));

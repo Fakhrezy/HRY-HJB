@@ -81,3 +81,10 @@
 }
 
 [x-cloak] { display: none !important; }
+
+/* Chip & swatch berbasis input (form GET katalog) */
+@layer components {
+    .peer:checked + .chip { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-canvas); }
+    .peer:checked + .swatch { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3px var(--color-ink); }
+    .peer:focus-visible + .chip, .peer:focus-visible + .swatch { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+}
