@@ -6,6 +6,7 @@ export default (init) => ({
     size: init.size,
     qty: 1,
     photo_i: 0,
+    notify: init.notify ?? false,
 
     get variant() {
         return this.variants.find((v) => v.color === this.color && v.size === this.size) ?? null;
@@ -16,6 +17,10 @@ export default (init) => ({
     get photos() {
         const own = this.images.filter((i) => i.color === this.color);
         return own.length ? own : this.images;
+    },
+    soldOut(size) {
+        const v = this.variants.find((v) => v.color === this.color && v.size === size);
+        return !v || v.stock < 1;
     },
     pickColor(color) {
         this.color = color;

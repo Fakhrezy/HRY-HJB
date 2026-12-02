@@ -30,6 +30,18 @@ class ProductPageTest extends TestCase
             ->assertSee('Cuci dingin');
     }
 
+    public function test_sold_out_variant_offers_restock_notification(): void
+    {
+        $p = Product::factory()->create(['slug' => 'pashmina-habis']);
+        ProductVariant::factory()->create(['product_id' => $p->id, 'color' => 'Hitam', 'size' => 'All size']);
+
+        $this->get('/produk/pashmina-habis')
+            ->assertOk()
+            ->assertSee('Habis')
+            ->assertSee('Kabari saya')
+            ->assertSee('name="phone"', false);
+    }
+
     public function test_inactive_product_is_not_found(): void
     {
         Product::factory()->create(['slug' => 'arsip', 'is_active' => false]);

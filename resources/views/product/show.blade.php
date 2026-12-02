@@ -10,12 +10,13 @@
     $images = $product->images->map(fn ($i) => ['url' => $i->url, 'color' => $i->color])->values();
     $colors = $variants->unique('color')->map(fn ($v) => ['name' => $v['color'], 'hex' => $v['hex']])->values();
     $sizes = $variants->pluck('size')->unique()->values();
-    $first = $variants->firstWhere('stock', '>', 0) ?? $variants->first();
+    // Setelah submit "Kabari saya" gagal validasi, pilih lagi varian yang diminta.
+    $first = $variants->firstWhere('id', (int) old('variant_id')) ?? $variants->firstWhere('stock', '>', 0) ?? $variants->first();
 @endphp
 
 @section('content')
     <div class="mx-auto max-w-[1440px] px-6 lg:px-16"
-         x-data="productDetail(@js(['variants' => $variants, 'images' => $images, 'color' => $first['color'] ?? null, 'size' => $first['size'] ?? null]))">
+         x-data="productDetail(@js(['variants' => $variants, 'images' => $images, 'color' => $first['color'] ?? null, 'size' => $first['size'] ?? null, 'notify' => $errors->has('phone')]))">
         <x-breadcrumb :items="$crumbs" class="pt-8" />
 
         <div class="grid gap-12 py-10 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
@@ -72,7 +73,7 @@
                         </div>
                         <div class="mt-3 flex flex-wrap gap-2">
                             @foreach ($sizes as $size)
-                                <button type="button" class="chip" :aria-pressed="(size === @js($size)).toString()" @click="size = @js($size); clampQty()">{{ $size }}</button>
+                                <button type="button" class="chip" :class="soldOut(@js($size)) && 'text-ink-2 line-through'" :aria-pressed="(size === @js($size)).toString()" @click="size = @js($size); clampQty()">{{ $size }}</button>
                             @endforeach
                         </div>
                     </div>
@@ -87,12 +88,37 @@
                             </div>
                             <input type="hidden" name="qty" :value="qty" value="1">
                             <span class="text-[14px] leading-5 text-ink-2" x-show="stock > 0" x-text="'Tersisa ' + stock">Tersisa {{ $first['stock'] ?? 0 }}</span>
+                            <span class="label-mono text-error" x-show="variant && stock < 1" x-cloak>Habis</span>
                         </div>
                     </div>
 
                     <div class="mt-8 flex flex-col gap-3">
-                        <button type="submit" class="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40" :disabled="! variant || stock < 1">Tambahkan ke Keranjang</button>
+                        <button type="submit" class="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40" :disabled="! variant || stock < 1"
+                                x-text="variant && stock < 1 ? 'Habis' : 'Tambahkan ke Keranjang'">Tambahkan ke Keranjang</button>
+                        <button type="button" class="btn btn-secondary w-full" x-show="variant && stock < 1" x-cloak @click="notify = true">Kabari saya</button>
                     </div>
+                </form>
+
+                @if (session('restock'))
+                    <p class="mt-4 bg-success-subtle px-4 py-3 text-[14px] leading-5 text-success" role="status">{{ session('restock') }}</p>
+                @endif
+
+                {{-- FR-47: form terpisah, karena form tidak boleh bersarang di form keranjang --}}
+                <form method="POST" :action="@js(url('/kabari')) + '/' + variant?.id" class="mt-4 border border-line bg-surface p-4"
+                      x-show="notify && variant && stock < 1" x-cloak>
+                    @csrf
+                    <input type="hidden" name="variant_id" :value="variant?.id">
+                    <label for="restock-phone" class="text-[14px] leading-5">
+                        Kabari saya via WhatsApp saat <span x-text="color + ' / ' + size"></span> tersedia lagi.
+                    </label>
+                    <div class="mt-3 flex gap-2">
+                        <input id="restock-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="08xxxxxxxxxx"
+                               class="input" value="{{ old('phone', auth()->user()?->phone) }}" @error('phone') aria-invalid="true" aria-describedby="restock-phone-error" @enderror>
+                        <button type="submit" class="btn btn-primary shrink-0">Kirim</button>
+                    </div>
+                    @error('phone')
+                        <p id="restock-phone-error" class="mt-2 text-[14px] leading-5 text-error">{{ $message }}</p>
+                    @enderror
                 </form>
 
                 <div class="mt-10 border-b border-line">
