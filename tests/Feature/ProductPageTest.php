@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Support\Stock;
@@ -40,6 +41,24 @@ class ProductPageTest extends TestCase
             ->assertSee('Habis')
             ->assertSee('Kabari saya')
             ->assertSee('name="phone"', false);
+    }
+
+    public function test_similar_products_prefer_same_category_then_siblings(): void
+    {
+        $gamis = Category::factory()->create();
+        $linen = Category::factory()->create(['parent_id' => $gamis->id]);
+        $katun = Category::factory()->create(['parent_id' => $gamis->id]);
+        $p = Product::factory()->create(['slug' => 'aira', 'category_id' => $linen->id]);
+
+        Product::factory()->create(['name' => 'Saudara Katun', 'category_id' => $katun->id]);
+        Product::factory()->create(['name' => 'Sama Linen', 'category_id' => $linen->id]);
+        Product::factory()->create(['name' => 'Linen Arsip', 'category_id' => $linen->id, 'is_active' => false]);
+        Product::factory()->create(['name' => 'Lain Kategori']);
+
+        $this->get('/produk/aira')
+            ->assertSeeInOrder(['Produk Serupa', 'Sama Linen', 'Saudara Katun'])
+            ->assertDontSee('Linen Arsip')
+            ->assertDontSee('Lain Kategori');
     }
 
     public function test_inactive_product_is_not_found(): void

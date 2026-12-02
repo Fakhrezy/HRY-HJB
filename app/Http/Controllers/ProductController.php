@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Product;
 
 class ProductController extends Controller
@@ -19,6 +20,14 @@ class ProductController extends Controller
             ->values()
             ->map(fn ($v) => ['id' => $v->id, 'color' => $v->color, 'hex' => $v->color_hex, 'size' => $v->size, 'stock' => $v->stock]);
 
-        return view('product.show', compact('product', 'variants'));
+        // FR-08: kategori yang sama dulu, lalu kategori saudara/induk (satu induk)
+        $root = $product->category->parent_id ?? $product->category_id;
+        $related = Category::where('id', $root)->orWhere('parent_id', $root)->pluck('id');
+        $similar = Product::where('is_active', true)->whereKeyNot($product->id)->whereIn('category_id', $related)
+            ->with('images')
+            ->orderByRaw('category_id = ? desc', [$product->category_id])
+            ->latest('id')->take(4)->get();
+
+        return view('product.show', compact('product', 'variants', 'similar'));
     }
 }

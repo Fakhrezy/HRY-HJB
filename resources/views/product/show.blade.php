@@ -139,5 +139,16 @@
                 </div>
             </div>
         </div>
+
+        @if ($similar->isNotEmpty())
+            <section class="border-t border-line py-16">
+                @include('partials.section-heading', ['eyebrow' => 'Lihat juga', 'title' => 'Produk Serupa', 'href' => url('/katalog/'.$product->category->slug)])
+                <div class="mt-8 grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
+                    @foreach ($similar as $item)
+                        <x-product-card :product="$item" />
+                    @endforeach
+                </div>
+            </section>
+        @endif
     </div>
 @endsection
