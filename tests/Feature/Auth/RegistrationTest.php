@@ -38,7 +38,7 @@ class RegistrationTest extends TestCase
 
         $this->post('/daftar', ['email' => 'ada@example.com', 'phone' => '123', 'password' => 'pendek', 'password_confirmation' => 'beda'])
             ->assertSessionHasErrors([
-                'name' => 'Nama wajib diisi.',
+                'name' => 'Nama lengkap wajib diisi.',
                 'email' => 'Email sudah terdaftar.',
                 'phone' => 'Nomor telepon tidak valid. Contoh: 081234567890.',
             ]);
