@@ -36,7 +36,7 @@
                 </div>
                 <button type="submit" class="btn btn-primary w-full">Masuk</button>
             </form>
-            <p class="mt-6 text-center text-[14px] leading-5 text-ink-2">Belum punya akun? <a href="{{ url('/daftar-reseller') }}" class="text-ink underline underline-offset-4 hover:text-accent">Daftar sebagai Reseller</a></p>
+            <p class="mt-6 text-center text-[14px] leading-5 text-ink-2">Belum punya akun? <a href="{{ route('register') }}" class="text-ink underline underline-offset-4 hover:text-accent">Daftar</a> atau <a href="{{ url('/daftar-reseller') }}" class="text-ink underline underline-offset-4 hover:text-accent">Daftar sebagai Reseller</a></p>
         </div>
     </div>
 </div>

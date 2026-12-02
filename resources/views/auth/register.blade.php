@@ -1,52 +1,44 @@
-<x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
-        @csrf
+@extends('layouts.shop')
 
-        <!-- Name -->
-        <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
-            <x-input-error :messages="$errors->get('name')" class="mt-2" />
+@section('title', 'Daftar')
+
+@php
+    $fields = [
+        ['name', 'Nama lengkap', 'text', 'Nama lengkap', 'name'],
+        ['email', 'Email', 'email', 'nama@email.com', 'email'],
+        ['phone', 'Nomor WhatsApp', 'tel', '081234567890', 'tel'],
+        ['password', 'Kata sandi', 'password', 'Minimal 8 karakter', 'new-password'],
+        ['password_confirmation', 'Ulangi kata sandi', 'password', 'Ulangi kata sandi', 'new-password'],
+    ];
+@endphp
+
+@section('content')
+<div class="grid min-h-[calc(100vh-104px)] lg:grid-cols-2">
+    <div class="hidden bg-photo lg:block" role="img" aria-label="Foto editorial"></div>
+    <div class="flex items-start justify-center px-6 py-12 lg:px-16 lg:py-16">
+        <div class="w-full max-w-[480px]">
+            <p class="eyebrow">Akun Hureeya</p>
+            <h1 class="mt-3 font-serif text-[40px] font-normal leading-[48px] tracking-[-0.01em]">Daftar</h1>
+            <p class="mt-3 text-[16px] leading-6 text-ink-2">Akun bersifat opsional. Dengan akun, data pengiriman terisi otomatis saat checkout.</p>
+
+            <form method="POST" action="{{ route('register') }}" class="mt-8 space-y-1" novalidate>
+                @csrf
+                @foreach ($fields as [$name, $label, $type, $placeholder, $autocomplete])
+                    <div>
+                        <label class="label-mono mb-2 block" for="{{ $name }}">{{ $label }}</label>
+                        <input id="{{ $name }}" name="{{ $name }}" class="input" type="{{ $type }}" placeholder="{{ $placeholder }}" autocomplete="{{ $autocomplete }}" required
+                            @if ($type !== 'password') value="{{ old($name) }}" @endif
+                            @error($name) aria-invalid="true" aria-describedby="{{ $name }}-err" @enderror>
+                        <p class="field-error" id="{{ $name }}-err" role="alert">{{ $errors->first($name) }}</p>
+                    </div>
+                @endforeach
+                <div class="pt-4">
+                    <button type="submit" class="btn btn-primary w-full">Daftar</button>
+                </div>
+            </form>
+            <p class="mt-6 text-center text-[14px] leading-5 text-ink-2">Sudah punya akun? <a href="{{ route('login') }}" class="text-ink underline underline-offset-4 hover:text-accent">Masuk</a></p>
+            <p class="mt-2 text-center text-[14px] leading-5 text-ink-2">Ingin harga grosir? <a href="{{ url('/daftar-reseller') }}" class="text-ink underline underline-offset-4 hover:text-accent">Daftar sebagai Reseller</a></p>
         </div>
-
-        <!-- Email Address -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
-
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                            type="password"
-                            name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
-        </div>
-    </form>
-</x-guest-layout>
+    </div>
+</div>
+@endsection
