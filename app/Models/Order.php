@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +10,8 @@ use Illuminate\Support\Str;
 
 class Order extends Model
 {
+    use HasFactory;
+
     /** Status akhir: notifikasi berikutnya diabaikan agar stok tidak dilepas dua kali. */
     public const FINAL = ['paid', 'processing', 'shipped', 'completed', 'cancelled', 'rejected', 'expired'];
 
