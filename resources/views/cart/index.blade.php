@@ -97,7 +97,7 @@
                 </div>
                 <p class="mt-3 text-[12px] leading-4 text-ink-2">Ongkos kirim dipilih di langkah berikutnya.</p>
                 @if ($canCheckout)
-                    <a href="{{ url('/checkout') }}" class="btn btn-primary mt-6 w-full">Lanjut ke Checkout</a>
+                    <a href="{{ route('checkout.create') }}" class="btn btn-primary mt-6 w-full">Lanjut ke Checkout</a>
                 @else
                     <button type="button" class="btn btn-primary mt-6 w-full cursor-not-allowed opacity-40" disabled>Lanjut ke Checkout</button>
                 @endif

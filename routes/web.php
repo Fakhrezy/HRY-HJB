@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MidtransNotificationController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RestockRequestController;
@@ -19,6 +22,10 @@ Route::post('/keranjang/voucher', [VoucherController::class, 'store'])->middlewa
 Route::delete('/keranjang/voucher', [VoucherController::class, 'destroy'])->name('voucher.destroy');
 Route::patch('/keranjang/{item}', [CartController::class, 'update'])->whereNumber('item')->name('cart.update');
 Route::delete('/keranjang/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('cart.destroy');
+Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+Route::post('/midtrans/notification', MidtransNotificationController::class)->name('midtrans.notification');
+Route::get('/pesanan/{order}', [OrderController::class, 'show'])->name('orders.show');
 Route::middleware('throttle:30,1')->group(function () {
     Route::get('/ongkir/tujuan', [ShippingController::class, 'destinations'])->name('shipping.destinations');
     Route::get('/ongkir/tarif', [ShippingController::class, 'rates'])->name('shipping.rates');
