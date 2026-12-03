@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Support\Stock;
 use Illuminate\Support\Str;
 
 class Order extends Model
@@ -63,6 +64,16 @@ class Order extends Model
     public function canPay(): bool
     {
         return $this->status === 'pending_payment' && $this->payment_expires_at?->isFuture() && $this->midtrans_snap_token;
+    }
+
+    /** Kembalikan stok yang ditahan order ini (expire/cancel/Snap gagal). Pemanggil wajib memastikan hanya sekali. */
+    public function releaseStock(): void
+    {
+        foreach ($this->items()->with('variant')->get() as $item) {
+            if ($item->variant) {
+                Stock::move($item->variant, $item->qty, 'order_released', $this->id);
+            }
+        }
     }
 
     /** HRY-YYYYMMDD-XXXX; XXXX acak agar jumlah order harian tidak terbaca dari nomor. */
