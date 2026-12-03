@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\ProductVariant;
 use App\Models\User;
+use App\Models\Voucher;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -58,6 +59,32 @@ class ShoppingCart
                 'problem' => $stock < 1 ? 'Habis' : ($i->qty > $stock ? "Stok tersisa {$stock}" : null),
             ];
         });
+    }
+
+    /**
+     * Ringkasan untuk keranjang & checkout: baris, voucher (dicek ulang setiap kali), total, berat.
+     * Voucher yang tidak lagi berlaku tidak memberi diskon; alasannya ada di voucherProblem.
+     */
+    public static function summary(?Cart $cart, int $shipping = 0): object
+    {
+        $rows = self::lines($cart);
+        $subtotal = $rows->sum('line');
+
+        $voucher = Voucher::findCode($cart?->voucher_code);
+        $problem = null;
+        if ($cart?->voucher_code) {
+            $problem = $voucher ? $voucher->problem($subtotal, auth()->user()) : 'Kode voucher tidak valid.';
+        }
+
+        return (object) [
+            'rows' => $rows,
+            'voucherCode' => $cart?->voucher_code,
+            'voucher' => $problem ? null : $voucher,
+            'voucherProblem' => $problem,
+            'totals' => CartTotals::calculate($subtotal, $problem ? null : $voucher, $shipping),
+            'weight' => $rows->sum(fn ($r) => $r->product->weight_grams * $r->item->qty),
+            'canCheckout' => $rows->isNotEmpty() && $rows->every(fn ($r) => ! $r->problem),
+        ];
     }
 
     /** Jumlah baris (sama dengan "N item" di halaman keranjang), untuk badge navbar. */
