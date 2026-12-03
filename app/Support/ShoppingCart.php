@@ -3,9 +3,12 @@
 namespace App\Support;
 
 use App\Models\Cart;
+use App\Models\CartItem;
+use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Keranjang milik user yang login, atau milik tamu lewat token di session (FR-15).
@@ -32,6 +35,32 @@ class ShoppingCart
         session(['cart_token' => $token = Str::random(40)]);
 
         return Cart::create(['session_id' => $token]);
+    }
+
+    /** Stok yang boleh dibeli: 0 jika produk nonaktif (FR-14). */
+    public static function available(ProductVariant $variant): int
+    {
+        return $variant->product->is_active ? $variant->stock : 0;
+    }
+
+    /** Tambah qty ke baris yang sudah ada; total tidak boleh melebihi stok. */
+    public static function add(ProductVariant $variant, int $qty): void
+    {
+        $item = self::get(create: true)->items()->firstOrNew(['product_variant_id' => $variant->id]);
+        self::setQty($item, (int) $item->qty + $qty);
+    }
+
+    public static function setQty(CartItem $item, int $qty): void
+    {
+        $stock = self::available($item->variant);
+        if ($stock < 1) {
+            throw ValidationException::withMessages(['qty' => 'Maaf, varian ini sedang habis.']);
+        }
+        if ($qty > $stock) {
+            throw ValidationException::withMessages(['qty' => "Stok tidak cukup. Tersisa {$stock}."]);
+        }
+
+        $item->fill(['qty' => max(1, $qty)])->save();
     }
 
     /** Dipanggil saat login/daftar: item tamu digabung ke keranjang akun, qty dibatasi stok. */
