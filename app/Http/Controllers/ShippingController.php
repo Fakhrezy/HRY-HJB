@@ -24,7 +24,8 @@ class ShippingController extends Controller
             'berat' => ['required', 'integer', 'min:1', 'max:100000'],
         ]);
 
-        return $this->respond(fn () => ShippingRates::rates($data['tujuan'], (int) $data['berat']));
+        // (int) menyamakan "007" dan "7" agar memakai kunci cache yang sama.
+        return $this->respond(fn () => ShippingRates::rates((string) (int) $data['tujuan'], (int) $data['berat']));
     }
 
     private function respond(callable $fetch): JsonResponse

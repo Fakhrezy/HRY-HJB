@@ -30,6 +30,7 @@ class ShippingEndpointTest extends TestCase
         $this->getJson('/ongkir/tarif?tujuan=1&berat=800')->assertOk()->assertJsonPath('data.0.cost', 18000);
         $this->getJson('/ongkir/tarif?tujuan=1&berat=0')->assertUnprocessable();
         $this->getJson('/ongkir/tarif?tujuan=abc&berat=800')->assertUnprocessable();
+        $this->getJson('/ongkir/tarif?tujuan=0001&berat=800')->assertOk(); // sama dengan tujuan=1 → dari cache
         Http::assertSentCount(1);
     }
 
