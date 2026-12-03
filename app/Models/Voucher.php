@@ -19,4 +19,25 @@ class Voucher extends Model
     {
         return Attribute::set(fn (string $v) => strtoupper(trim($v)));
     }
+
+    public static function findCode(?string $code): ?self
+    {
+        return $code ? self::where('code', strtoupper(trim($code)))->first() : null;
+    }
+
+    /** Alasan voucher tidak bisa dipakai, atau null jika berlaku (FR-18). */
+    public function problem(int $subtotal, ?User $user): ?string
+    {
+        $reseller = (bool) $user?->isApprovedReseller();
+
+        return match (true) {
+            ! $this->is_active, $this->starts_at?->isFuture() => 'Kode voucher tidak valid.',
+            (bool) $this->ends_at?->isPast() => 'Voucher sudah berakhir.',
+            $this->quota !== null && $this->used_count >= $this->quota => 'Kuota voucher sudah habis.',
+            $this->audience === 'reseller' && ! $reseller => 'Voucher ini khusus reseller.',
+            $this->audience === 'retail' && $reseller => 'Voucher ini tidak berlaku untuk reseller.',
+            $subtotal < $this->min_subtotal => 'Minimal belanja '.rupiah($this->min_subtotal).' untuk voucher ini.',
+            default => null,
+        };
+    }
 }

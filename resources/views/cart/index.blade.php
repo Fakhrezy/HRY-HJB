@@ -64,12 +64,36 @@
         <aside class="lg:sticky lg:top-24 lg:self-start" aria-label="Ringkasan pesanan">
             <div class="border border-line bg-surface p-6">
                 <h2 class="label-mono">Ringkasan Pesanan</h2>
+                @if ($voucherCode)
+                    <div class="mt-5 flex items-center justify-between gap-3 border border-line px-4 py-3">
+                        <span class="font-mono text-[14px]">{{ $voucherCode }}</span>
+                        <form method="POST" action="{{ route('voucher.destroy') }}">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="text-[14px] leading-5 text-ink-2 link-underline">Hapus</button>
+                        </form>
+                    </div>
+                    <p @class(['mt-2 text-[14px] leading-5', 'text-error' => $voucherProblem, 'text-success' => ! $voucherProblem]) role="status">
+                        {{ $voucherProblem ?? "Voucher {$voucherCode} diterapkan." }}
+                    </p>
+                @elseif ($rows->isNotEmpty())
+                    <form method="POST" action="{{ route('voucher.store') }}" class="mt-5 flex" novalidate>
+                        @csrf
+                        <input name="code" class="input" type="text" value="{{ old('code') }}" placeholder="Masukkan kode voucher" aria-label="Kode voucher" autocomplete="off" @error('code') aria-invalid="true" @enderror>
+                        <button type="submit" class="btn btn-primary shrink-0 !px-5">Terapkan</button>
+                    </form>
+                    @error('code')
+                        <p class="mt-2 text-[14px] leading-5 text-error" role="alert">{{ $message }}</p>
+                    @enderror
+                @endif
                 <dl class="mt-6 space-y-3 text-[16px] leading-6">
-                    <div class="flex justify-between"><dt>Subtotal</dt><dd class="price !text-[16px]">{{ rupiah($subtotal) }}</dd></div>
+                    <div class="flex justify-between"><dt>Subtotal</dt><dd class="price !text-[16px]">{{ rupiah($totals->subtotal) }}</dd></div>
+                    @if ($totals->discount)
+                        <div class="flex justify-between text-success"><dt>Diskon voucher</dt><dd class="price !text-[16px]">−{{ rupiah($totals->discount) }}</dd></div>
+                    @endif
                 </dl>
                 <div class="mt-4 flex items-baseline justify-between border-t border-line pt-4">
                     <span class="font-serif text-[18px] font-bold">Total</span>
-                    <span class="price !text-[20px] !font-medium">{{ rupiah($subtotal) }}</span>
+                    <span class="price !text-[20px] !font-medium">{{ rupiah($totals->total) }}</span>
                 </div>
                 <p class="mt-3 text-[12px] leading-4 text-ink-2">Ongkos kirim dipilih di langkah berikutnya.</p>
                 @if ($canCheckout)

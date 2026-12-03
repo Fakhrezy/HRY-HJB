@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\ProductVariant;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -35,6 +36,33 @@ class ShoppingCart
         session(['cart_token' => $token = Str::random(40)]);
 
         return Cart::create(['session_id' => $token]);
+    }
+
+    /** Baris keranjang dengan harga dihitung ulang di server (FR-22). */
+    public static function lines(?Cart $cart): Collection
+    {
+        if (! $cart) {
+            return collect();
+        }
+
+        return $cart->items()->with('variant.product.images')->oldest('id')->get()->map(function (CartItem $i) {
+            $unit = Pricing::unitPrice($i->variant->product, auth()->user());
+            $stock = self::available($i->variant);
+
+            return (object) [
+                'item' => $i,
+                'product' => $i->variant->product,
+                'unit' => $unit,
+                'line' => $unit * $i->qty,
+                'stock' => $stock,
+                'problem' => $stock < 1 ? 'Habis' : ($i->qty > $stock ? "Stok tersisa {$stock}" : null),
+            ];
+        });
+    }
+
+    public static function subtotal(?Cart $cart): int
+    {
+        return self::lines($cart)->sum('line');
     }
 
     /** Stok yang boleh dibeli: 0 jika produk nonaktif (FR-14). */
