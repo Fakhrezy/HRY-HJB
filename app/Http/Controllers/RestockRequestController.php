@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ProductVariant;
 use App\Models\RestockRequest;
+use App\Support\Phone;
 use Illuminate\Http\Request;
 
 class RestockRequestController extends Controller
@@ -12,9 +13,9 @@ class RestockRequestController extends Controller
     {
         abort_unless($variant->product->is_active, 404);
 
-        $request->merge(['phone' => preg_replace('/[\s.\-()]/', '', (string) $request->input('phone'))]);
+        $request->merge(['phone' => Phone::clean($request->input('phone'))]);
         $request->validate(
-            ['phone' => ['required', 'regex:/^(\+?62|0)8\d{7,12}$/']],
+            ['phone' => ['required', Phone::RULE]],
             ['phone.required' => 'Nomor WhatsApp wajib diisi.', 'phone.regex' => 'Nomor WhatsApp tidak valid. Contoh: 081234567890.'],
         );
 
@@ -24,11 +25,8 @@ class RestockRequestController extends Controller
             return $back->with('restock', 'Varian ini sudah tersedia lagi. Silakan langsung pesan.');
         }
 
-        // Simpan dalam format 62xxx agar duplikat terdeteksi walau ditulis 08xxx / +628xxx.
-        $phone = preg_replace('/^(\+?62|0)/', '62', $request->input('phone'));
-
         RestockRequest::firstOrCreate(
-            ['product_variant_id' => $variant->id, 'phone' => $phone, 'notified_at' => null],
+            ['product_variant_id' => $variant->id, 'phone' => Phone::normalize($request->input('phone')), 'notified_at' => null],
             ['user_id' => $request->user()?->id],
         );
 

@@ -7,10 +7,12 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+// role, reseller_status, reseller_level_id sengaja tidak fillable: hanya diubah lewat forceFill di kode tepercaya.
+#[Fillable(['name', 'email', 'password', 'phone', 'address', 'destination_id', 'destination_label'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -26,7 +28,23 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'approved_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function resellerLevel(): BelongsTo
+    {
+        return $this->belongsTo(ResellerLevel::class);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isApprovedReseller(): bool
+    {
+        return $this->role === 'reseller' && $this->reseller_status === 'approved';
     }
 }
