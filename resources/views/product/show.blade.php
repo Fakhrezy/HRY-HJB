@@ -92,6 +92,9 @@
                         </div>
                     </div>
 
+                    @if ($errors->hasAny(['qty', 'variant_id']))
+                        <p class="mt-4 text-[14px] leading-5 text-error" role="alert">{{ $errors->first('qty') ?: $errors->first('variant_id') }}</p>
+                    @endif
                     <div class="mt-8 flex flex-col gap-3">
                         <button type="submit" class="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40" :disabled="! variant || stock < 1" @disabled(($first['stock'] ?? 0) < 1)
                                 x-text="variant && stock < 1 ? 'Habis' : 'Tambahkan ke Keranjang'">Tambahkan ke Keranjang</button>
