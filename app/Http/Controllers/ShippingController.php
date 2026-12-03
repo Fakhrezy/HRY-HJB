@@ -20,7 +20,7 @@ class ShippingController extends Controller
     public function rates(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'tujuan' => ['required', 'string', 'max:20'],
+            'tujuan' => ['required', 'digits_between:1,10'], // ID RajaOngkir selalu angka
             'berat' => ['required', 'integer', 'min:1', 'max:100000'],
         ]);
 

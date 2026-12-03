@@ -72,6 +72,22 @@ class ShippingRatesTest extends TestCase
         ShippingRates::rates('31555', 500);
     }
 
+    public function test_global_upstream_limit_stops_calls(): void
+    {
+        Http::fake(['*' => Http::response(self::ok('ok', []))]);
+        \Illuminate\Support\Facades\RateLimiter::clear('rajaongkir');
+        foreach (range(1, ShippingRates::UPSTREAM_PER_MINUTE) as $i) {
+            ShippingRates::searchDestination("kota{$i}");
+        }
+
+        $this->expectException(ShippingUnavailable::class);
+        try {
+            ShippingRates::searchDestination('kota-lagi');
+        } finally {
+            Http::assertSentCount(ShippingRates::UPSTREAM_PER_MINUTE);
+        }
+    }
+
     public function test_missing_key_throws_without_calling_api(): void
     {
         Http::fake();

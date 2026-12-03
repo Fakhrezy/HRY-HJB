@@ -6,6 +6,7 @@ use App\Exceptions\ShippingUnavailable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Ongkir lewat Komerce RajaOngkir (design §3.9). Kode khusus penyedia hanya ada di kelas ini.
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Http;
  */
 class ShippingRates
 {
+    public const UPSTREAM_PER_MINUTE = 120;
+
     /** @return list<array{id: string, label: string}> */
     public static function searchDestination(string $query): array
     {
@@ -59,6 +62,13 @@ class ShippingRates
     private static function call(string $method, string $path, array $params): array
     {
         $key = config('services.rajaongkir.key') ?: throw new ShippingUnavailable('RAJAONGKIR_KEY kosong');
+
+        // Batas global panggilan ke penyedia (hanya saat cache miss), agar kuota berbayar tidak bisa dihabiskan
+        // walau penyerang memakai banyak IP. ponytail: angka tetap; pindah ke config jika paket Komerce berubah.
+        if (RateLimiter::tooManyAttempts('rajaongkir', self::UPSTREAM_PER_MINUTE)) {
+            throw new ShippingUnavailable('batas panggilan per menit');
+        }
+        RateLimiter::hit('rajaongkir', 60);
 
         try {
             $request = Http::baseUrl(config('services.rajaongkir.url'))->withHeaders(['key' => $key])->acceptJson()->timeout(10);
