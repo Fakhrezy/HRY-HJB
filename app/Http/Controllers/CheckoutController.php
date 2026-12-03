@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Exceptions\InsufficientStock;
 use App\Exceptions\ShippingUnavailable;
 use App\Models\Order;
+use App\Models\Voucher;
+use Illuminate\Validation\ValidationException;
 use App\Support\CartTotals;
 use App\Support\Midtrans;
 use App\Support\Phone;
@@ -50,6 +52,11 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->withErrors(['qty' => 'Ada item yang stoknya berubah. Periksa keranjang Anda.']);
         }
 
+        // Jangan membuat order dengan total berbeda dari yang dilihat pembeli: voucher yang gugur harus dihapus dulu.
+        if ($summary->voucherProblem) {
+            return back()->withInput()->withErrors(['checkout' => "Voucher {$summary->voucherCode} tidak bisa dipakai: {$summary->voucherProblem} Hapus voucher di keranjang untuk melanjutkan."]);
+        }
+
         // Ongkir dari browser tidak dipercaya: minta ulang ke API untuk layanan yang dipilih (FR-21, FR-22).
         [$courier, $service] = explode('|', $data['shipping'], 2);
         try {
@@ -81,12 +88,15 @@ class CheckoutController extends Controller
             // Snap gagal: order dibatalkan dan stok dilepas, keranjang tetap utuh agar pembeli bisa mencoba lagi.
             DB::transaction(function () use ($order) {
                 $order->update(['status' => 'cancelled']);
-                $order->releaseStock();
+                $order->release();
             });
 
             return redirect()->route('cart.index')->withErrors(['qty' => 'Pembayaran sedang tidak bisa diproses. Silakan coba lagi sebentar lagi.']);
         }
         $order->update(['midtrans_snap_token' => $snap['token'], 'payment_url' => $snap['redirect_url']]);
+
+        // Keranjang dikosongkan begitu order siap dibayar, agar satu keranjang tidak menahan stok berkali-kali.
+        ShoppingCart::clear();
 
         // Prefill checkout berikutnya (design: alamat & tujuan terakhir disimpan di users).
         $request->user()?->update([
@@ -159,6 +169,16 @@ class CheckoutController extends Controller
             'status' => 'pending_payment',
             'payment_expires_at' => now()->addHours(config('shop.payment_expiry_hours')),
         ]);
+
+        // Kuota voucher dipesan sekarang dengan UPDATE bersyarat (atomik), dikembalikan oleh Order::release().
+        if ($voucher = $summary->voucher) {
+            $reserved = Voucher::whereKey($voucher->id)
+                ->where(fn ($q) => $q->whereNull('quota')->orWhereColumn('used_count', '<', 'quota'))
+                ->increment('used_count');
+            if (! $reserved) {
+                throw ValidationException::withMessages(['checkout' => "Kuota voucher {$voucher->code} baru saja habis. Hapus voucher di keranjang untuk melanjutkan."]);
+            }
+        }
 
         foreach ($summary->rows as $r) {
             $variant = $r->item->variant;

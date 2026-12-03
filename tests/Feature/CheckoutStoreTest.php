@@ -84,6 +84,34 @@ class CheckoutStoreTest extends TestCase
         });
     }
 
+    public function test_success_empties_cart_and_reserves_voucher_quota(): void
+    {
+        $voucher = Voucher::create(['code' => 'HUREEYA10', 'type' => 'percent', 'value' => 10, 'quota' => 1]);
+        $this->post('/keranjang', ['variant_id' => $this->variant(100000)->id, 'qty' => 1]);
+        $this->post('/keranjang/voucher', ['code' => 'HUREEYA10']);
+
+        $this->post('/checkout', $this->form());
+
+        $this->assertDatabaseCount('cart_items', 0);
+        $this->assertNull(\App\Models\Cart::sole()->voucher_code);
+        $this->assertSame(1, $voucher->fresh()->used_count);
+
+        Order::sole()->release();
+        $this->assertSame(0, $voucher->fresh()->used_count, 'kuota kembali saat order dilepas');
+    }
+
+    public function test_voucher_that_lapsed_after_page_load_blocks_checkout(): void
+    {
+        $voucher = Voucher::create(['code' => 'HUREEYA10', 'type' => 'percent', 'value' => 10, 'quota' => 1]);
+        $this->post('/keranjang', ['variant_id' => $this->variant(100000)->id, 'qty' => 1]);
+        $this->post('/keranjang/voucher', ['code' => 'HUREEYA10']);
+        \Illuminate\Support\Facades\DB::table('vouchers')->update(['used_count' => 1]); // dipakai orang lain
+
+        $this->from('/checkout')->post('/checkout', $this->form())->assertRedirect('/checkout')->assertSessionHasErrors('checkout');
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertSame(1, $voucher->fresh()->used_count);
+    }
+
     public function test_snap_failure_cancels_order_and_releases_stock(): void
     {
         $v = $this->variant(100000, 5);

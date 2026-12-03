@@ -124,6 +124,14 @@ class ShoppingCart
         $item->fill(['qty' => max(1, $qty)])->save();
     }
 
+    public static function clear(): void
+    {
+        if ($cart = self::get()) {
+            $cart->items()->delete();
+            $cart->update(['voucher_code' => null]);
+        }
+    }
+
     /** Dipanggil saat login/daftar: item tamu digabung ke keranjang akun, qty dibatasi stok. */
     public static function mergeGuestInto(User $user): void
     {

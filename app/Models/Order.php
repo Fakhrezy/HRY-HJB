@@ -66,13 +66,19 @@ class Order extends Model
         return $this->status === 'pending_payment' && $this->payment_expires_at?->isFuture() && $this->midtrans_snap_token;
     }
 
-    /** Kembalikan stok yang ditahan order ini (expire/cancel/Snap gagal). Pemanggil wajib memastikan hanya sekali. */
-    public function releaseStock(): void
+    /**
+     * Kembalikan stok dan kuota voucher yang ditahan order ini (expire/cancel/Snap gagal).
+     * Pemanggil wajib memastikan hanya sekali (cek status di dalam transaksi + lockForUpdate).
+     */
+    public function release(): void
     {
         foreach ($this->items()->with('variant')->get() as $item) {
             if ($item->variant) {
                 Stock::move($item->variant, $item->qty, 'order_released', $this->id);
             }
+        }
+        if ($this->voucher_code) {
+            Voucher::where('code', $this->voucher_code)->where('used_count', '>', 0)->decrement('used_count');
         }
     }
 
