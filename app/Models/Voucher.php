@@ -31,10 +31,10 @@ class Voucher extends Model
         $reseller = (bool) $user?->isApprovedReseller();
 
         return match (true) {
-            ! $this->is_active, $this->starts_at?->isFuture() => 'Kode voucher tidak valid.',
+            // Voucher reseller tampak tidak ada bagi non-reseller, agar kodenya tidak bisa ditebak.
+            ! $this->is_active, $this->starts_at?->isFuture(), $this->audience === 'reseller' && ! $reseller => 'Kode voucher tidak valid.',
             (bool) $this->ends_at?->isPast() => 'Voucher sudah berakhir.',
             $this->quota !== null && $this->used_count >= $this->quota => 'Kuota voucher sudah habis.',
-            $this->audience === 'reseller' && ! $reseller => 'Voucher ini khusus reseller.',
             $this->audience === 'retail' && $reseller => 'Voucher ini tidak berlaku untuk reseller.',
             $subtotal < $this->min_subtotal => 'Minimal belanja '.rupiah($this->min_subtotal).' untuk voucher ini.',
             default => null,

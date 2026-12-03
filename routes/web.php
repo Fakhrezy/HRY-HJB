@@ -14,7 +14,7 @@ Route::get('/katalog/{category:slug?}', [CatalogController::class, 'index'])->na
 Route::get('/produk/{product:slug}', [ProductController::class, 'show'])->name('product.show');
 Route::get('/keranjang', [CartController::class, 'index'])->name('cart.index');
 Route::post('/keranjang', [CartController::class, 'store'])->name('cart.store');
-Route::post('/keranjang/voucher', [VoucherController::class, 'store'])->name('voucher.store');
+Route::post('/keranjang/voucher', [VoucherController::class, 'store'])->middleware('throttle:10,1')->name('voucher.store');
 Route::delete('/keranjang/voucher', [VoucherController::class, 'destroy'])->name('voucher.destroy');
 Route::patch('/keranjang/{item}', [CartController::class, 'update'])->whereNumber('item')->name('cart.update');
 Route::delete('/keranjang/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('cart.destroy');

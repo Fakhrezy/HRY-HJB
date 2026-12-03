@@ -43,6 +43,16 @@ class VoucherTest extends TestCase
         $this->get('/keranjang')->assertDontSee('Rp 77.600')->assertSeeInOrder(['Subtotal', 'Rp 776.000', 'Total', 'Rp 776.000']);
     }
 
+    public function test_apply_is_rate_limited(): void
+    {
+        $this->addToCart(100000, 1);
+        foreach (range(1, 10) as $i) {
+            $this->post('/keranjang/voucher', ['code' => 'TEBAK'.$i]);
+        }
+
+        $this->post('/keranjang/voucher', ['code' => 'TEBAK11'])->assertTooManyRequests();
+    }
+
     public function test_unknown_code(): void
     {
         $this->addToCart(100000, 1);
@@ -58,7 +68,7 @@ class VoucherTest extends TestCase
             'belum mulai' => [['starts_at' => now()->addDay()], 'Kode voucher tidak valid.'],
             'berakhir' => [['ends_at' => now()->subMinute()], 'Voucher sudah berakhir.'],
             'kuota habis' => [['quota' => 0], 'Kuota voucher sudah habis.'],
-            'khusus reseller' => [['audience' => 'reseller'], 'Voucher ini khusus reseller.'],
+            'khusus reseller' => [['audience' => 'reseller'], 'Kode voucher tidak valid.'],
             'minimum belanja' => [['min_subtotal' => 150000], 'Minimal belanja Rp 150.000 untuk voucher ini.'],
         ];
     }
