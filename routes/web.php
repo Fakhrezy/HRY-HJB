@@ -6,6 +6,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RestockRequestController;
+use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\VoucherController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,10 @@ Route::post('/keranjang/voucher', [VoucherController::class, 'store'])->middlewa
 Route::delete('/keranjang/voucher', [VoucherController::class, 'destroy'])->name('voucher.destroy');
 Route::patch('/keranjang/{item}', [CartController::class, 'update'])->whereNumber('item')->name('cart.update');
 Route::delete('/keranjang/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('cart.destroy');
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/ongkir/tujuan', [ShippingController::class, 'destinations'])->name('shipping.destinations');
+    Route::get('/ongkir/tarif', [ShippingController::class, 'rates'])->name('shipping.rates');
+});
 Route::post('/kabari/{variant}', [RestockRequestController::class, 'store'])->middleware('throttle:5,1')->name('restock.store');
 
 Route::get('/dashboard', function () {

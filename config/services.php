@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Ongkir: Komerce (RajaOngkir) Shipping Cost API. Kode penyedia hanya di App\Support\ShippingRates.
+    'rajaongkir' => [
+        'url' => env('RAJAONGKIR_URL', 'https://rajaongkir.komerce.id/api/v1'),
+        'key' => env('RAJAONGKIR_KEY'),
+    ],
+
 ];
