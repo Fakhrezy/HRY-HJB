@@ -46,9 +46,14 @@ class Midtrans
     /** signature_key = sha512(order_id + status_code + gross_amount + server_key). */
     public static function validSignature(array $n): bool
     {
-        $expected = hash('sha512', ($n['order_id'] ?? '').($n['status_code'] ?? '').($n['gross_amount'] ?? '').config('services.midtrans.server_key'));
+        foreach (['order_id', 'status_code', 'gross_amount', 'signature_key'] as $field) {
+            if (! is_string($n[$field] ?? null)) {
+                return false;
+            }
+        }
+        $expected = hash('sha512', $n['order_id'].$n['status_code'].$n['gross_amount'].config('services.midtrans.server_key'));
 
-        return is_string($n['signature_key'] ?? null) && hash_equals($expected, $n['signature_key']);
+        return hash_equals($expected, $n['signature_key']);
     }
 
     public static function snapJsUrl(): string
