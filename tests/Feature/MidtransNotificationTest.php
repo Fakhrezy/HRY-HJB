@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Support\Stock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class MidtransNotificationTest extends TestCase
@@ -15,10 +16,14 @@ class MidtransNotificationTest extends TestCase
 
     private ProductVariant $variant;
 
+    /** Jawaban Midtrans Status API (sumber status resmi). */
+    private ?array $statusTx = null;
+
     protected function setUp(): void
     {
         parent::setUp();
         config(['services.midtrans.server_key' => 'SB-Mid-server-test']);
+        Http::fake(fn () => Http::response($this->statusTx ?? ['status_code' => '404']));
     }
 
     /** Order pending dengan 2 pcs yang stoknya sudah ditahan (10 → 8). */
@@ -33,10 +38,12 @@ class MidtransNotificationTest extends TestCase
         return $order;
     }
 
-    private function notify(Order $order, string $status, array $extra = [], ?string $signature = null)
+    /** $statusApi: jawaban Status API; default membenarkan isi notifikasi. */
+    private function notify(Order $order, string $status, array $extra = [], ?string $signature = null, ?array $statusApi = null)
     {
         $n = $extra + ['order_id' => $order->number, 'status_code' => '200', 'gross_amount' => '276000.00', 'transaction_status' => $status, 'payment_type' => 'qris', 'transaction_id' => 'tx-1', 'fraud_status' => 'accept'];
         $n['signature_key'] = $signature ?? hash('sha512', $n['order_id'].$n['status_code'].$n['gross_amount'].'SB-Mid-server-test');
+        $this->statusTx = $statusApi ?? $n;
 
         return $this->postJson('/midtrans/notification', $n);
     }
@@ -94,6 +101,37 @@ class MidtransNotificationTest extends TestCase
         $this->assertSame('pending_payment', $order->fresh()->status);
 
         $this->notify(new Order(['number' => 'HRY-TIDAK-ADA']), 'settlement')->assertNotFound();
+    }
+
+    public function test_forged_status_in_signed_body_is_ignored(): void
+    {
+        $order = $this->order();
+        // Notifikasi asli "pending" (status_code 201 bertanda tangan), transaction_status diubah jadi settlement.
+        $real = ['order_id' => $order->number, 'status_code' => '201', 'gross_amount' => '276000.00', 'transaction_status' => 'pending'];
+
+        $this->notify($order, 'settlement', ['status_code' => '201'], statusApi: $real)->assertJson(['status' => 'pending_payment']);
+        $this->assertSame('pending_payment', $order->fresh()->status);
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), "/v2/{$order->number}/status"));
+    }
+
+    public function test_empty_server_key_rejects_everything(): void
+    {
+        $order = $this->order();
+        config(['services.midtrans.server_key' => '']);
+        $n = ['order_id' => $order->number, 'status_code' => '200', 'gross_amount' => '276000.00', 'transaction_status' => 'settlement'];
+        $n['signature_key'] = hash('sha512', $n['order_id'].$n['status_code'].$n['gross_amount']);
+
+        $this->postJson('/midtrans/notification', $n)->assertForbidden();
+    }
+
+    public function test_status_api_down_asks_midtrans_to_retry(): void
+    {
+        $order = $this->order();
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(['*' => Http::response('error', 500)]);
+
+        $this->notify($order, 'settlement')->assertStatus(503);
+        $this->assertSame('pending_payment', $order->fresh()->status);
     }
 
     public function test_capture_with_challenge_is_not_paid(): void

@@ -46,12 +46,17 @@ class Midtrans
     /** signature_key = sha512(order_id + status_code + gross_amount + server_key). */
     public static function validSignature(array $n): bool
     {
+        // Gagal tertutup: tanpa server key, hash bisa dihitung siapa saja.
+        $key = config('services.midtrans.server_key');
+        if (! is_string($key) || $key === '') {
+            return false;
+        }
         foreach (['order_id', 'status_code', 'gross_amount', 'signature_key'] as $field) {
             if (! is_string($n[$field] ?? null)) {
                 return false;
             }
         }
-        $expected = hash('sha512', $n['order_id'].$n['status_code'].$n['gross_amount'].config('services.midtrans.server_key'));
+        $expected = hash('sha512', $n['order_id'].$n['status_code'].$n['gross_amount'].$key);
 
         return hash_equals($expected, $n['signature_key']);
     }

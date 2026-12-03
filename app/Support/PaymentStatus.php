@@ -22,7 +22,7 @@ class PaymentStatus
             }
 
             $status = $tx['transaction_status'] ?? null;
-            $paid = $status === 'settlement' || ($status === 'capture' && ($tx['fraud_status'] ?? 'accept') === 'accept');
+            $paid = $status === 'settlement' || ($status === 'capture' && ($tx['fraud_status'] ?? null) === 'accept');
 
             if ($paid) {
                 // Stok tidak diubah: sudah ditahan saat checkout. Kuota voucher juga sudah dipesan.
