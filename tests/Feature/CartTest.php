@@ -95,4 +95,14 @@ class CartTest extends TestCase
 
         $this->get('/keranjang')->assertSee('Rp 350.100')->assertDontSee('Rp 389.000');
     }
+
+    public function test_navbar_badge_counts_cart_lines(): void
+    {
+        $this->get('/')->assertSee('aria-label="Keranjang"', false);
+
+        $this->post('/keranjang', ['variant_id' => $this->variant(5)->id, 'qty' => 3]);
+        $this->post('/keranjang', ['variant_id' => $this->variant(5)->id, 'qty' => 1]);
+
+        $this->get('/')->assertSee('aria-label="Keranjang, 2 item"', false);
+    }
 }

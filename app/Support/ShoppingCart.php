@@ -60,6 +60,12 @@ class ShoppingCart
         });
     }
 
+    /** Jumlah baris (sama dengan "N item" di halaman keranjang), untuk badge navbar. */
+    public static function count(): int
+    {
+        return self::get()?->items()->count() ?? 0;
+    }
+
     public static function subtotal(?Cart $cart): int
     {
         return self::lines($cart)->sum('line');
