@@ -6,6 +6,7 @@ use App\Exceptions\InsufficientStock;
 use App\Exceptions\ShippingUnavailable;
 use App\Models\Order;
 use App\Support\CartTotals;
+use App\Support\Midtrans;
 use App\Support\Phone;
 use App\Support\ShippingRates;
 use App\Support\ShoppingCart;
@@ -13,6 +14,7 @@ use App\Support\Stock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class CheckoutController extends Controller
 {
@@ -72,6 +74,20 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->withErrors(['qty' => "Stok {$v->product->name} ({$v->color} / {$v->size}) tidak cukup, tersisa {$e->available}."]);
         }
 
+        try {
+            $snap = Midtrans::createSnap(self::snapPayload($order));
+        } catch (RuntimeException $e) {
+            report($e);
+            // Snap gagal: order dibatalkan dan stok dilepas, keranjang tetap utuh agar pembeli bisa mencoba lagi.
+            DB::transaction(function () use ($order) {
+                $order->update(['status' => 'cancelled']);
+                $order->releaseStock();
+            });
+
+            return redirect()->route('cart.index')->withErrors(['qty' => 'Pembayaran sedang tidak bisa diproses. Silakan coba lagi sebentar lagi.']);
+        }
+        $order->update(['midtrans_snap_token' => $snap['token'], 'payment_url' => $snap['redirect_url']]);
+
         // Prefill checkout berikutnya (design: alamat & tujuan terakhir disimpan di users).
         $request->user()?->update([
             'phone' => $order->phone,
@@ -81,6 +97,38 @@ class CheckoutController extends Controller
         ]);
 
         return redirect()->route('orders.show', ['order' => $order, 'token' => $order->access_token]);
+    }
+
+    /** Payload Snap: Σ item_details wajib sama dengan gross_amount (ongkir & diskon jadi baris sendiri). */
+    public static function snapPayload(Order $order): array
+    {
+        $items = $order->items->map(fn ($i) => [
+            'id' => (string) ($i->product_variant_id ?? $i->id),
+            'price' => $i->unit_price,
+            'quantity' => $i->qty,
+            'name' => Str::limit("{$i->product_name} {$i->color} {$i->size}", 50, ''),
+        ])->all();
+        $items[] = ['id' => 'ONGKIR', 'price' => $order->shipping_cost, 'quantity' => 1, 'name' => Str::limit("Ongkir {$order->courier_name} {$order->courier_service}", 50, '')];
+        if ($order->discount) {
+            $items[] = ['id' => 'VOUCHER', 'price' => -$order->discount, 'quantity' => 1, 'name' => "Voucher {$order->voucher_code}"];
+        }
+
+        return [
+            'transaction_details' => ['order_id' => $order->number, 'gross_amount' => $order->total],
+            'item_details' => $items,
+            'customer_details' => [
+                'first_name' => $order->recipient_name,
+                'email' => $order->email,
+                'phone' => $order->phone,
+            ],
+            'enabled_payments' => ['bca_va', 'bni_va', 'bri_va', 'permata_va', 'other_va', 'qris', 'shopeepay'],
+            'expiry' => [
+                'start_time' => $order->created_at->timezone('Asia/Jakarta')->format('Y-m-d H:i:s O'),
+                'unit' => 'minutes',
+                'duration' => (int) $order->created_at->diffInMinutes($order->payment_expires_at),
+            ],
+            'callbacks' => ['finish' => route('orders.show', ['order' => $order, 'token' => $order->access_token])],
+        ];
     }
 
     /** Order pending_payment + tahan stok. Satu varian kurang → seluruh transaksi batal (FR-24). */

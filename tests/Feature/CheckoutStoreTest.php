@@ -19,8 +19,8 @@ class CheckoutStoreTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.rajaongkir.key' => 'k', 'shop.shipping_origin_id' => '17473', 'cache.default' => 'array']);
-        Http::fake(['rajaongkir.komerce.id/*' => Http::response(['meta' => ['status' => 'success'], 'data' => [
+        config(['services.rajaongkir.key' => 'k', 'shop.shipping_origin_id' => '17473', 'cache.default' => 'array', 'services.midtrans.server_key' => 'SB-Mid-server-test']);
+        Http::fake(['app.sandbox.midtrans.com/*' => Http::response(['token' => 'snap-tok', 'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/snap-tok'], 201), 'rajaongkir.komerce.id/*' => Http::response(['meta' => ['status' => 'success'], 'data' => [
             ['name' => 'J&T Express', 'code' => 'jnt', 'service' => 'EZ', 'description' => 'Reguler', 'cost' => 18000, 'etd' => '2-3 day'],
         ]])]);
     }
@@ -68,7 +68,38 @@ class CheckoutStoreTest extends TestCase
         $this->assertSame([9, 7], [$a->fresh()->stock, $b->fresh()->stock]);
         $this->assertDatabaseHas('stock_movements', ['product_variant_id' => $b->id, 'qty' => -3, 'reason' => 'sale_web', 'order_id' => $order->id]);
         $this->assertSame([389000, 3 * 129000], $order->items()->orderBy('id')->pluck('line_total')->all());
-        Http::assertSent(fn ($r) => $r['destination'] === '31555' && $r['weight'] === 2000);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'domestic-cost') && $r['destination'] === '31555' && $r['weight'] === 2000);
+
+        // Snap: token tersimpan, Σ item_details = gross_amount, expiry 24 jam, metode dibatasi.
+        $this->assertSame(['snap-tok', 'https://app.sandbox.midtrans.com/snap/v4/redirection/snap-tok'], [$order->midtrans_snap_token, $order->payment_url]);
+        Http::assertSent(function ($r) use ($order) {
+            if (! str_contains($r->url(), 'snap/v1/transactions')) {
+                return false;
+            }
+            $sum = collect($r['item_details'])->sum(fn ($i) => $i['price'] * $i['quantity']);
+
+            return $r['transaction_details'] === ['order_id' => $order->number, 'gross_amount' => 716400] && $sum === 716400
+                && $r['expiry']['duration'] === 1440 && in_array('qris', $r['enabled_payments'], true)
+                && str_contains($r['callbacks']['finish'], 'token='.$order->access_token);
+        });
+    }
+
+    public function test_snap_failure_cancels_order_and_releases_stock(): void
+    {
+        $v = $this->variant(100000, 5);
+        $this->post('/keranjang', ['variant_id' => $v->id, 'qty' => 2]);
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'app.sandbox.midtrans.com/*' => Http::response(['error_messages' => ['Access denied']], 401),
+            'rajaongkir.komerce.id/*' => Http::response(['meta' => ['status' => 'success'], 'data' => [['name' => 'J&T Express', 'code' => 'jnt', 'service' => 'EZ', 'cost' => 18000, 'etd' => '']]]),
+        ]);
+
+        $this->post('/checkout', $this->form())->assertRedirect('/keranjang')->assertSessionHasErrors('qty');
+
+        $this->assertSame('cancelled', Order::sole()->status);
+        $this->assertSame(5, $v->fresh()->stock);
+        $this->assertDatabaseHas('stock_movements', ['product_variant_id' => $v->id, 'qty' => 2, 'reason' => 'order_released']);
+        $this->assertDatabaseCount('cart_items', 1);
     }
 
     public function test_insufficient_stock_creates_nothing(): void
