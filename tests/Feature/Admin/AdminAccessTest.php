@@ -58,4 +58,28 @@ class AdminAccessTest extends TestCase
 
         $this->post('/masuk', ['email' => $admin->email, 'password' => 'password'])->assertRedirect('/admin');
     }
+
+    public function test_non_admin_cannot_mutate_anything(): void
+    {
+        $customer = User::factory()->create();
+        $variant = \App\Models\ProductVariant::factory()->create();
+        \App\Support\Stock::move($variant, 5, 'restock');
+        $order = \App\Models\Order::factory()->create(['type' => 'reseller_quick', 'status' => 'awaiting_confirmation']);
+        $reseller = User::factory()->create()->forceFill(['role' => 'reseller', 'reseller_status' => 'pending']);
+        $reseller->save();
+
+        $this->actingAs($customer);
+        $this->post('/admin/stok/keluar', ['reason' => 'sale_shopee', 'rows' => [['variant_id' => $variant->id, 'qty' => 1]]])->assertForbidden();
+        $this->post("/admin/pesanan/{$order->id}/konfirmasi")->assertForbidden();
+        $this->post("/admin/pesanan/{$order->id}/tolak", ['reason' => 'x'])->assertForbidden();
+        $this->post("/admin/reseller/{$reseller->id}/setujui", ['reseller_level_id' => 1])->assertForbidden();
+        $this->put('/admin/pengaturan', ['low_stock_threshold' => 1])->assertForbidden();
+        $this->post('/admin/brand', ['name' => 'X'])->assertForbidden();
+
+        $this->assertSame(5, $variant->fresh()->stock);
+        $this->assertSame('awaiting_confirmation', $order->fresh()->status);
+        $this->assertSame('pending', $reseller->fresh()->reseller_status);
+        $this->assertDatabaseCount('settings', 0);
+        $this->assertDatabaseMissing('brands', ['name' => 'X']);
+    }
 }
