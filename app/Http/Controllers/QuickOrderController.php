@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Exceptions\ShippingUnavailable;
 use App\Models\Order;
 use App\Models\ProductVariant;
+use App\Notifications\QuickOrderSubmitted;
 use App\Support\Phone;
 use App\Support\Pricing;
 use App\Support\ShippingRates;
@@ -111,6 +112,9 @@ class QuickOrderController extends Controller
 
             return $order;
         });
+
+        $order->customer()->notify(new QuickOrderSubmitted($order));
+        admin_notifiable()->notify(new QuickOrderSubmitted($order, toAdmin: true));
 
         $user->update([
             'phone' => $order->phone,

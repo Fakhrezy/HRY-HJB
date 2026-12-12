@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Support\Stock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\QuickOrderSubmitted;
 use Tests\TestCase;
 
 class QuickOrderTest extends TestCase
@@ -119,5 +121,35 @@ class QuickOrderTest extends TestCase
 
         $this->actingAs(User::factory()->create())->post('/order-cepat', $this->form([$v->id => 1]))->assertForbidden();
         $this->assertSame(0, Order::count());
+    }
+
+    public function test_admin_whatsapp_lists_every_line_and_mitra_is_told_it_is_being_checked(): void
+    {
+        Notification::fake();
+        config(['services.whatsapp.admin_phone' => '081100000000', 'app.admin_email' => 'admin@toko.test']);
+        $user = tap($this->reseller())->save();
+        $a = $this->variant(10, ['name' => 'Gamis Linen Aira']);
+        $b = $this->variant(20, ['name' => 'Pashmina Silk Voile']);
+
+        $this->actingAs($user)->post('/order-cepat', $this->form([$a->id => 6, $b->id => 12]));
+
+        $order = Order::sole();
+        Notification::assertSentOnDemand(QuickOrderSubmitted::class, function ($n, $c, $to) use ($order, $a, $b, $user) {
+            if (! $n->toAdmin || $to->routes['whatsapp'] !== '081100000000') {
+                return false;
+            }
+            $wa = $n->toWhatsApp($to);
+
+            return str_contains($wa, "🧾 Order Mitra {$order->number}")
+                && str_contains($wa, "Mitra: {$user->name} (Gold) · 081234567890")
+                && str_contains($wa, "- Gamis Linen Aira · {$a->color} · {$a->size} × 6")
+                && str_contains($wa, "- Pashmina Silk Voile · {$b->color} · {$b->size} × 12")
+                && str_contains($wa, 'Total 18 pcs · Rp 1.440.000 + ongkir J&T Express EZ Rp 45.000')
+                && str_contains($wa, url('/admin/pesanan/'.$order->id));
+        });
+        Notification::assertSentOnDemand(QuickOrderSubmitted::class, fn ($n, $c, $to) => ! $n->toAdmin
+            && $to->routes === ['mail' => $user->email, 'whatsapp' => '6281234567890']
+            && str_contains($n->toWhatsApp($to), 'sedang dicek admin')
+            && str_contains((string) $n->toMail($to)->render(), '18 pcs'));
     }
 }
