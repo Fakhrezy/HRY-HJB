@@ -20,6 +20,22 @@ use RuntimeException;
 
 class CheckoutController extends Controller
 {
+    /** Alamat + tujuan + layanan kurir; dipakai juga oleh Order Cepat. */
+    public const SHIPPING_RULES = [
+        'recipient_name' => ['required', 'string', 'max:255'],
+        'phone' => ['required', Phone::RULE],
+        'address' => ['required', 'string', 'max:1000'],
+        'destination_id' => ['required', 'digits_between:1,10'],
+        'destination_label' => ['required', 'string', 'max:255'],
+        'shipping' => ['required', 'string', 'regex:/^[a-z]+\|[A-Za-z0-9 _\-]+$/'],
+        'notes' => ['nullable', 'string', 'max:500'],
+    ];
+
+    public const SHIPPING_MESSAGES = [
+        'destination_id.required' => 'Pilih kecamatan tujuan dari daftar.',
+        'shipping.required' => 'Pilih layanan kurir.',
+    ];
+
     public function create(Request $request)
     {
         $summary = ShoppingCart::summary(ShoppingCart::get());
@@ -33,19 +49,7 @@ class CheckoutController extends Controller
     public function store(Request $request)
     {
         $request->merge(['phone' => Phone::clean($request->phone)]);
-        $data = $request->validate([
-            'email' => ['required', 'email', 'max:255'],
-            'recipient_name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', Phone::RULE],
-            'address' => ['required', 'string', 'max:1000'],
-            'destination_id' => ['required', 'digits_between:1,10'],
-            'destination_label' => ['required', 'string', 'max:255'],
-            'shipping' => ['required', 'string', 'regex:/^[a-z]+\|[A-Za-z0-9 _\-]+$/'],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ], [
-            'destination_id.required' => 'Pilih kecamatan tujuan dari daftar.',
-            'shipping.required' => 'Pilih layanan kurir.',
-        ]);
+        $data = $request->validate(['email' => ['required', 'email', 'max:255']] + self::SHIPPING_RULES, self::SHIPPING_MESSAGES);
 
         $summary = ShoppingCart::summary(ShoppingCart::get());
         if (! $summary->canCheckout) {
@@ -58,10 +62,8 @@ class CheckoutController extends Controller
         }
 
         // Ongkir dari browser tidak dipercaya: minta ulang ke API untuk layanan yang dipilih (FR-21, FR-22).
-        [$courier, $service] = explode('|', $data['shipping'], 2);
         try {
-            $rate = collect(ShippingRates::rates($data['destination_id'], $summary->weight))
-                ->first(fn ($r) => $r['courier'] === $courier && $r['service'] === $service);
+            $rate = ShippingRates::pick($data['destination_id'], $summary->weight, $data['shipping']);
         } catch (ShippingUnavailable $e) {
             report($e);
 

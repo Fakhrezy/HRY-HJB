@@ -70,4 +70,21 @@ class ExpireOrdersTest extends TestCase
 
         $this->assertSame('*/5 * * * *', $event?->expression);
     }
+
+    public function test_quick_order_unconfirmed_for_3_days_is_rejected_and_mitra_notified(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $old = Order::factory()->create(['type' => 'reseller_quick', 'status' => 'awaiting_confirmation', 'payment_expires_at' => null, 'created_at' => now()->subDays(3)->subMinute()]);
+        $fresh = Order::factory()->create(['type' => 'reseller_quick', 'status' => 'awaiting_confirmation', 'payment_expires_at' => null, 'created_at' => now()->subDays(2)]);
+
+        $this->artisan('orders:expire')->assertSuccessful();
+
+        $this->assertSame('rejected', $old->fresh()->status);
+        $this->assertStringContainsString('3 hari', $old->fresh()->rejection_reason);
+        $this->assertSame('awaiting_confirmation', $fresh->fresh()->status);
+        $this->assertDatabaseCount('stock_movements', 0);
+        \Illuminate\Support\Facades\Notification::assertSentOnDemandTimes(\App\Notifications\QuickOrderRejected::class, 1);
+        \Illuminate\Support\Facades\Notification::assertSentOnDemand(\App\Notifications\QuickOrderRejected::class,
+            fn ($n, $c, $to) => $n->order->is($old) && str_contains($n->toWhatsApp($to), '3 hari'));
+    }
 }

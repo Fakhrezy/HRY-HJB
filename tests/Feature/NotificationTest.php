@@ -80,6 +80,7 @@ class NotificationTest extends TestCase
             [new OrderShipped($order), 'JT0001'],
             [new PaymentReminder($order), $order->payment_url],
             [new BackInStock($variant), 'Pashmina Silk Taupe/All size'],
+            [new \App\Notifications\QuickOrderRejected($order->forceFill(['rejection_reason' => 'Stok habis'])), 'Alasan: Stok habis'],
         ];
 
         foreach ($cases as [$n, $expected]) {

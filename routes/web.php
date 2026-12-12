@@ -8,6 +8,7 @@ use App\Http\Controllers\MidtransNotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QuickOrderController;
 use App\Http\Controllers\RestockRequestController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\VoucherController;
@@ -25,12 +26,18 @@ Route::delete('/keranjang/{item}', [CartController::class, 'destroy'])->whereNum
 Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 Route::post('/midtrans/notification', MidtransNotificationController::class)->name('midtrans.notification');
+Route::get('/pesanan', [OrderController::class, 'index'])->middleware('auth')->name('orders.index');
 Route::get('/pesanan/{order}', [OrderController::class, 'show'])->name('orders.show');
 Route::middleware('throttle:30,1')->group(function () {
     Route::get('/ongkir/tujuan', [ShippingController::class, 'destinations'])->name('shipping.destinations');
     Route::get('/ongkir/tarif', [ShippingController::class, 'rates'])->name('shipping.rates');
 });
 Route::post('/kabari/{variant}', [RestockRequestController::class, 'store'])->middleware('throttle:5,1')->name('restock.store');
+
+Route::middleware(['auth', 'can:reseller'])->group(function () {
+    Route::get('/order-cepat', [QuickOrderController::class, 'create'])->name('quick-order.create');
+    Route::post('/order-cepat', [QuickOrderController::class, 'store'])->middleware('throttle:10,1')->name('quick-order.store');
+});
 
 Route::get('/dashboard', function () {
     return view('dashboard');

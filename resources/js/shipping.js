@@ -51,6 +51,13 @@ export default (init) => ({
         }
     },
 
+    // Order cepat: berat berubah mengikuti qty (event weight-changed).
+    setWeight(w) {
+        if (w === this.weight) return;
+        this.weight = w;
+        if (this.destId) this.loadRates();
+    },
+
     pick(d) {
         this.destId = d.id;
         this.destLabel = this.q = d.label;
@@ -59,6 +66,12 @@ export default (init) => ({
     },
 
     async loadRates(keepError = false) {
+        if (this.weight < 1) {
+            this.rates = [];
+            this.selected = '';
+            this.$dispatch('shipping-changed', { cost: null });
+            return;
+        }
         this.loading = true;
         if (!keepError) this.error = '';
         try {

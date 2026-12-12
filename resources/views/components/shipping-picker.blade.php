@@ -10,7 +10,7 @@
         'selected' => old('shipping', $selected),
         'error' => $errors->first('shipping'),
         'urls' => ['destinations' => route('shipping.destinations'), 'rates' => route('shipping.rates')],
-    ]))" {{ $attributes->class('space-y-5') }}>
+    ]))" @weight-changed.window.debounce.500ms="setWeight($event.detail.weight)" {{ $attributes->class('space-y-5') }}>
     <input type="hidden" name="destination_id" :value="destId">
     <input type="hidden" name="destination_label" :value="destLabel">
 
@@ -35,6 +35,7 @@
     <fieldset>
         <legend class="label-mono mb-2">Layanan kurir</legend>
         <p x-show="!destId" class="text-[14px] leading-5 text-ink-2">Pilih tujuan untuk melihat ongkir.</p>
+        <p x-show="destId && weight < 1" x-cloak class="text-[14px] leading-5 text-ink-2">Isi jumlah pesanan untuk melihat ongkir.</p>
         <p x-show="loading" x-cloak class="text-[14px] leading-5 text-ink-2" aria-live="polite">Menghitung ongkir…</p>
         <div class="space-y-3">
             <template x-for="r in rates" :key="key(r)">
