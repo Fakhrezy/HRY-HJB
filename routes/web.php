@@ -8,6 +8,7 @@ use App\Http\Controllers\MidtransNotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QuickOrderController;
 use App\Http\Controllers\RestockRequestController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\VoucherController;
@@ -31,6 +32,10 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::get('/ongkir/tarif', [ShippingController::class, 'rates'])->name('shipping.rates');
 });
 Route::post('/kabari/{variant}', [RestockRequestController::class, 'store'])->middleware('throttle:5,1')->name('restock.store');
+
+Route::middleware(['auth', 'can:reseller'])->group(function () {
+    Route::get('/order-cepat', [QuickOrderController::class, 'create'])->name('quick-order.create');
+});
 
 Route::get('/dashboard', function () {
     return view('dashboard');
