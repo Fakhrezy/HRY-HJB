@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Notifications\OrderPaid;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -37,7 +38,8 @@ class PaymentStatus
                         Product::whereKey($item->variant->product_id)->increment('sold_count', $item->qty);
                     }
                 }
-                // TODO Fase 7: notifikasi OrderPaid (afterCommit)
+                $order->customer()->notify(new OrderPaid($order));
+                admin_notifiable()->notify(new OrderPaid($order, toAdmin: true));
             } elseif (in_array($status, ['expire', 'cancel', 'deny'], true)) {
                 $order->update(['status' => $status === 'expire' ? 'expired' : 'cancelled']);
                 $order->release();

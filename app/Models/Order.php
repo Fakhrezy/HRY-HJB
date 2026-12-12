@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Support\Stock;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 class Order extends Model
@@ -59,6 +61,18 @@ class Order extends Model
     public function statusLabel(): string
     {
         return self::STATUS_LABELS[$this->status] ?? $this->status;
+    }
+
+    /** Tautan lacak dengan token, bisa dibuka tamu tanpa login. */
+    public function trackingUrl(): string
+    {
+        return route('orders.show', ['order' => $this, 'token' => $this->access_token]);
+    }
+
+    /** Pembeli (tamu atau member) dihubungi lewat email + HP yang diisi saat checkout. */
+    public function customer(): AnonymousNotifiable
+    {
+        return Notification::route('mail', $this->email)->route('whatsapp', $this->phone);
     }
 
     public function canPay(): bool

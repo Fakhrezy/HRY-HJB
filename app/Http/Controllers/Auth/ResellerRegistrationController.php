@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\ResellerRegistered;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,8 @@ class ResellerRegistrationController extends Controller
         $user = (new User($data))->forceFill(['role' => 'reseller', 'reseller_status' => 'pending']);
         $user->save();
 
-        // ponytail: notifikasi ResellerRegistered (pendaftar + admin) dibuat di fase notifikasi.
+        $user->notify(new ResellerRegistered($user));
+        admin_notifiable()->notify(new ResellerRegistered($user, toAdmin: true));
         event(new Registered($user));
 
         return redirect()->route('reseller.register')->with('registered', true);
