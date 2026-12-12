@@ -96,6 +96,9 @@ class ProductController extends Controller
             'images' => ['nullable', 'array', 'max:10'],
             'images.*' => ['image', 'mimes:jpeg,png,webp', 'max:5120'],
             'remove_images' => ['nullable', 'array'],
+            'image_colors' => ['nullable', 'array'],
+            'image_colors.*' => ['nullable', 'string', 'max:50'],
+            'new_images_color' => ['nullable', 'string', 'max:50'],
         ], [
             'variants.required' => 'Tambahkan minimal satu varian.',
             'variants.*.color.required' => 'Warna varian wajib diisi.',
@@ -112,7 +115,7 @@ class ProductController extends Controller
             $data[$flag] = $request->boolean($flag);
         }
 
-        return collect($data)->except(['variants', 'images', 'remove_images'])->all();
+        return collect($data)->except(['variants', 'images', 'remove_images', 'image_colors', 'new_images_color'])->all();
     }
 
     /** Varian baru/diubah disimpan; varian yang dibuang dari form dihapus hanya jika belum punya riwayat stok. */
@@ -144,9 +147,15 @@ class ProductController extends Controller
             str_starts_with($img->path, 'img/') || Storage::disk('public')->delete($img->path);
             $img->delete();
         }
+        // Warna foto hanya boleh warna varian produk ini; selain itu = foto untuk semua warna.
+        $colors = $product->variants()->pluck('color')->all();
+        $color = fn ($c) => in_array($c, $colors, true) ? $c : null;
+        foreach ((array) $request->input('image_colors') as $id => $c) {
+            $product->images()->whereKey($id)->update(['color' => $color($c)]);
+        }
         $sort = (int) $product->images()->max('sort');
         foreach ((array) $request->file('images') as $file) {
-            $product->images()->create(['path' => Image::store($file, 'products'), 'sort' => ++$sort]);
+            $product->images()->create(['path' => Image::store($file, 'products'), 'sort' => ++$sort, 'color' => $color($request->input('new_images_color'))]);
         }
     }
 }

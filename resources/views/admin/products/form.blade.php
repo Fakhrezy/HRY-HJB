@@ -68,7 +68,8 @@
     <section class="border border-line bg-surface p-6 lg:col-span-2">
         <h2 class="label-mono mb-4">Foto</h2>
         @error('images.*')<p class="mb-3 text-[14px] text-error" role="alert">{{ $message }}</p>@enderror
-        <x-admin.image-uploader :images="$product->images ?? collect()" />
+        <x-admin.image-uploader :images="$product->images ?? collect()" :colors="$product->variants?->pluck('color')->unique()->values()->all() ?? []" />
+        @unless ($product->exists)<p class="mt-2 text-[12px] text-ink-2">Foto bisa dikaitkan ke warna setelah produk disimpan.</p>@endunless
     </section>
 
     <div class="flex gap-3 lg:col-span-2">

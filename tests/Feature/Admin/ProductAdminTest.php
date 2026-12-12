@@ -92,4 +92,21 @@ class ProductAdminTest extends TestCase
         Storage::disk('public')->assertMissing($img->path);
         $this->get("/admin/produk/{$p->slug}/edit")->assertOk()->assertSee('Barang Masuk')->assertViewHas('product', fn ($prod) => $prod->variants->count() === 2);
     }
+
+    public function test_photos_can_be_linked_to_a_variant_color(): void
+    {
+        $this->post('/admin/produk', $this->payload(['images' => [UploadedFile::fake()->image('a.jpg')]]));
+        $p = Product::sole();
+        $old = $p->images()->sole();
+        $base = ['variants' => $p->variants->map->only('id', 'color', 'size', 'sku')->all()] + $this->payload(['brand_id' => $p->brand_id, 'category_id' => $p->category_id]);
+
+        $this->put("/admin/produk/{$p->slug}", ['image_colors' => [$old->id => 'Krem'], 'new_images_color' => 'Krem', 'images' => [UploadedFile::fake()->image('b.jpg')]] + $base)
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['Krem', 'Krem'], $p->images()->orderBy('id')->pluck('color')->all());
+
+        // Warna yang bukan milik varian produk ini diabaikan (foto untuk semua warna).
+        $this->put("/admin/produk/{$p->slug}", ['image_colors' => [$old->id => 'Ungu']] + $base);
+        $this->assertNull($old->fresh()->color);
+        $this->get("/admin/produk/{$p->slug}/edit")->assertOk()->assertSee('Warna untuk foto baru')->assertSee('name="image_colors['.$old->id.']"', false);
+    }
 }
