@@ -30,6 +30,18 @@ class ShippingRates
         ));
     }
 
+    /**
+     * Tarif untuk layanan yang dipilih ("kurir|layanan"), diminta ulang ke API: ongkir dari browser tidak dipercaya.
+     * null = layanan tidak tersedia lagi; ShippingUnavailable = API gagal.
+     */
+    public static function pick(string $destinationId, int $weightGrams, string $shipping): ?array
+    {
+        [$courier, $service] = explode('|', $shipping, 2) + [1 => ''];
+
+        return collect(self::rates($destinationId, $weightGrams))
+            ->first(fn ($r) => $r['courier'] === $courier && $r['service'] === $service);
+    }
+
     /** @return list<array{courier: string, name: string, service: string, description: string, cost: int, etd: string}> */
     public static function rates(string $destinationId, int $weightGrams): array
     {

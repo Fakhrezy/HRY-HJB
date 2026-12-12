@@ -35,6 +35,7 @@ Route::post('/kabari/{variant}', [RestockRequestController::class, 'store'])->mi
 
 Route::middleware(['auth', 'can:reseller'])->group(function () {
     Route::get('/order-cepat', [QuickOrderController::class, 'create'])->name('quick-order.create');
+    Route::post('/order-cepat', [QuickOrderController::class, 'store'])->middleware('throttle:10,1')->name('quick-order.store');
 });
 
 Route::get('/dashboard', function () {

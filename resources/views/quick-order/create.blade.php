@@ -18,7 +18,7 @@
         <p class="mt-6 bg-error/10 px-4 py-3 text-[14px] leading-5 text-error" role="alert">{{ $message }}</p>
     @enderror
 
-    <form method="POST" action="{{ route('quick-order.create') }}" class="grid gap-12 py-10 lg:grid-cols-[1fr_380px]" novalidate
+    <form method="POST" action="{{ route('quick-order.store') }}" class="grid gap-12 py-10 lg:grid-cols-[1fr_380px]" novalidate
           x-data="{ shipping: null }" @shipping-changed="shipping = $event.detail.cost">
         @csrf
         <div class="space-y-12">

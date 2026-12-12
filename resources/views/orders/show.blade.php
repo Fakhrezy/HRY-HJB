@@ -23,6 +23,8 @@
             <a href="{{ $order->payment_url }}" class="btn btn-primary mt-6">Bayar sekarang</a>
             <p class="mt-3 text-[12px] leading-4 text-ink-2">Virtual Account bank, QRIS (termasuk DANA, OVO, LinkAja), atau ShopeePay melalui Midtrans.</p>
         </div>
+    @elseif ($order->status === 'awaiting_confirmation')
+        <p class="mt-8 border border-line bg-surface p-6 text-[16px] leading-6">Pesanan sedang dicek admin. Setelah dikonfirmasi, link pembayaran (berlaku 24 jam) dikirim lewat WhatsApp dan email.</p>
     @elseif ($order->status === 'pending_payment')
         <p class="mt-8 text-[16px] leading-6 text-ink-2">Batas pembayaran sudah lewat. Status akan diperbarui otomatis.</p>
     @endif
