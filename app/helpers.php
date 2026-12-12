@@ -11,11 +11,11 @@ if (! function_exists('setting')) {
 }
 
 if (! function_exists('admin_notifiable')) {
-    /** Penerima notifikasi admin: ADMIN_EMAIL + WHATSAPP_ADMIN_PHONE dari .env. */
+    /** Penerima notifikasi admin: ADMIN_EMAIL + nomor WA dari Pengaturan (cadangan: WHATSAPP_ADMIN_PHONE). */
     function admin_notifiable(): Illuminate\Notifications\AnonymousNotifiable
     {
         return Illuminate\Support\Facades\Notification::route('mail', config('app.admin_email'))
-            ->route('whatsapp', config('services.whatsapp.admin_phone'));
+            ->route('whatsapp', setting('admin_whatsapp', config('services.whatsapp.admin_phone')));
     }
 }
 

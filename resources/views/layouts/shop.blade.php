@@ -11,11 +11,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
-    {{-- Announcement bar (teks dipindah ke settings di fase admin) --}}
+    {{-- Announcement bar: teks dari Pengaturan admin --}}
     <div class="bg-banner text-on-banner">
         <div class="mx-auto flex h-8 max-w-[1440px] items-center justify-between px-6 font-mono text-[11px] font-medium uppercase tracking-[0.08em] lg:px-16">
             <span class="hidden w-40 sm:block" aria-hidden="true"></span>
-            <p class="text-center">Koleksi terbaru Hureeya Hijab telah tersedia</p>
+            <p class="text-center">{{ setting('announcement', 'Koleksi terbaru Hureeya Hijab telah tersedia') }}</p>
             <a href="{{ url('/daftar-reseller') }}" class="hidden w-40 text-right underline underline-offset-4 hover:text-accent-strong sm:block">Daftar Reseller</a>
         </div>
     </div>

@@ -75,6 +75,10 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::get('reseller', [Admin\ResellerController::class, 'index'])->name('resellers.index');
     Route::post('reseller/{reseller}/setujui', [Admin\ResellerController::class, 'approve'])->name('resellers.approve');
     Route::post('reseller/{reseller}/tolak', [Admin\ResellerController::class, 'reject'])->name('resellers.reject');
+    Route::resource('level-reseller', Admin\ResellerLevelController::class)->except('show');
+    Route::resource('voucher', Admin\VoucherController::class)->except('show');
+    Route::get('pengaturan', [Admin\SettingController::class, 'edit'])->name('settings');
+    Route::put('pengaturan', [Admin\SettingController::class, 'update']);
     Route::get('permintaan-restock', Admin\RestockRequestController::class)->name('restock-requests');
     Route::resource('produk', Admin\ProductController::class)->except('show', 'destroy')->parameters(['produk' => 'produk']);
     Route::resource('kategori', Admin\CategoryController::class)->except('show')->parameters(['kategori' => 'kategori']);
