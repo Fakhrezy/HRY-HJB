@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Order;
+use App\Notifications\QuickOrderRejected;
 use App\Support\Midtrans;
 use App\Support\PaymentStatus;
 use Illuminate\Console\Command;
@@ -16,10 +17,12 @@ class ExpireOrders extends Command
 {
     protected $signature = 'orders:expire';
 
-    protected $description = 'Tandai order yang lewat batas bayar sebagai expired (atau paid jika ternyata lunas)';
+    protected $description = 'Tandai order yang lewat batas bayar sebagai expired (atau paid jika ternyata lunas), tolak order mitra yang tak dikonfirmasi 3 hari';
 
     public function handle(): void
     {
+        $this->rejectUnconfirmed();
+
         $orders = Order::where('status', 'pending_payment')->where('payment_expires_at', '<', now()->subMinutes(10))->get();
 
         foreach ($orders as $order) {
@@ -39,6 +42,21 @@ class ExpireOrders extends Command
                 $status = PaymentStatus::apply($order, ['transaction_status' => 'expire']);
             }
             $this->line("{$order->number}: {$status}");
+        }
+    }
+
+    /** Order mitra yang tidak diproses admin dalam 3 hari otomatis ditolak (FR-43). Stok tidak disentuh: belum ditahan. */
+    private function rejectUnconfirmed(): void
+    {
+        $orders = Order::where('status', 'awaiting_confirmation')->where('created_at', '<', now()->subDays(3))->get();
+
+        foreach ($orders as $order) {
+            $reason = 'Tidak terkonfirmasi admin dalam 3 hari. Silakan kirim ulang pesanan.';
+            // Bersyarat: jika admin baru saja mengonfirmasi, order tidak ikut ditolak.
+            if (Order::whereKey($order->id)->where('status', 'awaiting_confirmation')->update(['status' => 'rejected', 'rejection_reason' => $reason])) {
+                $order->customer()->notify(new QuickOrderRejected($order->fresh()));
+                $this->line("{$order->number}: rejected");
+            }
         }
     }
 }
