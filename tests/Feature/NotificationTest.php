@@ -87,7 +87,9 @@ class NotificationTest extends TestCase
             $this->assertSame(3, $n->tries);
             $this->assertStringContainsString($expected, $n->toWhatsApp($user), $n::class);
             if (in_array('mail', $n->via($user), true)) {
-                $this->assertNotEmpty($n->toMail($user)->render());
+                $html = (string) $n->toMail($user)->render();
+                $this->assertStringContainsString('#fafaf7', $html, 'tema Hureeya');
+                $this->assertStringContainsString('Salam', $html, 'teks bahasa Indonesia');
             }
         }
     }
