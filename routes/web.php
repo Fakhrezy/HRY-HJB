@@ -12,6 +12,7 @@ use App\Http\Controllers\QuickOrderController;
 use App\Http\Controllers\RestockRequestController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\VoucherController;
+use App\Http\Controllers\Admin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -47,6 +48,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+// Panel admin (design §4.1). Semua rute di sini wajib login + Gate admin.
+Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', Admin\DashboardController::class)->name('dashboard');
 });
 
 require __DIR__.'/auth.php';
