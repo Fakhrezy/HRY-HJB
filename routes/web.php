@@ -54,6 +54,14 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::resource('brand', Admin\BrandController::class)->except('show');
+    Route::controller(Admin\StockController::class)->prefix('stok')->name('stock.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('riwayat', 'history')->name('history');
+        Route::get('opname', 'createOpname')->name('opname');
+        Route::post('opname', 'storeOpname');
+        Route::get('{direction}', 'createMove')->whereIn('direction', ['masuk', 'keluar'])->name('move');
+        Route::post('{direction}', 'storeMove')->whereIn('direction', ['masuk', 'keluar']);
+    });
     Route::resource('produk', Admin\ProductController::class)->except('show', 'destroy')->parameters(['produk' => 'produk']);
     Route::resource('kategori', Admin\CategoryController::class)->except('show')->parameters(['kategori' => 'kategori']);
 });
