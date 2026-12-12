@@ -33,6 +33,11 @@ class User extends Authenticatable
         ];
     }
 
+    public function routeNotificationForWhatsapp(): ?string
+    {
+        return $this->phone;
+    }
+
     public function resellerLevel(): BelongsTo
     {
         return $this->belongsTo(ResellerLevel::class);

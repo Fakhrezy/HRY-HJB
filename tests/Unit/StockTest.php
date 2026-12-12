@@ -59,4 +59,16 @@ class StockTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         Stock::move(ProductVariant::factory()->create(), 1, 'hilang');
     }
+
+    public function test_restock_from_zero_dispatches_notify_restock_once(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        $v = ProductVariant::factory()->create();
+
+        Stock::move($v, 5, 'restock');   // 0 → 5: picu
+        Stock::move($v, 3, 'restock');   // 5 → 8: tidak
+        Stock::move($v, -3, 'sale_web'); // 8 → 5: tidak
+
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\NotifyRestock::class, 1);
+    }
 }

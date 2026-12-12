@@ -106,7 +106,7 @@ class CheckoutController extends Controller
             'destination_label' => $order->destination_label,
         ]);
 
-        return redirect()->route('orders.show', ['order' => $order, 'token' => $order->access_token]);
+        return redirect($order->trackingUrl());
     }
 
     /** Payload Snap: Σ item_details wajib sama dengan gross_amount (ongkir & diskon jadi baris sendiri). */
@@ -137,7 +137,7 @@ class CheckoutController extends Controller
                 'unit' => 'minutes',
                 'duration' => (int) $order->created_at->diffInMinutes($order->payment_expires_at),
             ],
-            'callbacks' => ['finish' => route('orders.show', ['order' => $order, 'token' => $order->access_token])],
+            'callbacks' => ['finish' => $order->trackingUrl()],
         ];
     }
 

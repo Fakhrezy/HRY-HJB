@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Exceptions\InsufficientStock;
+use App\Jobs\NotifyRestock;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -38,10 +39,14 @@ class Stock
                 throw new InsufficientStock($locked, $locked->stock);
             }
 
+            $wasEmpty = (int) $locked->stock === 0;
             $locked->forceFill(['stock' => $new])->save();
             $variant->setRawAttributes($locked->getAttributes(), true);
 
-            // TODO Fase 5: dispatch NotifyRestock saat stok 0 → > 0 (afterCommit)
+            if ($wasEmpty && $new > 0) {
+                NotifyRestock::dispatch($locked)->afterCommit(); // FR-47; batal jika transaksi luar di-rollback
+            }
+
             return StockMovement::create([
                 'product_variant_id' => $locked->id,
                 'qty' => $qty,

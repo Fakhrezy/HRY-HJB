@@ -48,4 +48,11 @@ return [
         'key' => env('RAJAONGKIR_KEY'),
     ],
 
+    // WhatsApp: Fonnte. Token kosong = pesan hanya ditulis ke log (lokal). Kode penyedia hanya di WhatsAppChannel.
+    'whatsapp' => [
+        'url' => env('WHATSAPP_URL', 'https://api.fonnte.com/send'),
+        'token' => env('WHATSAPP_TOKEN'),
+        'admin_phone' => env('WHATSAPP_ADMIN_PHONE'),
+    ],
+
 ];
