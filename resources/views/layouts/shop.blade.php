@@ -67,6 +67,7 @@
                     <li><a href="{{ route('quick-order.create') }}" class="block py-3 text-[16px]">Order Cepat</a></li>
                 @endcan
                 @auth
+                    <li><a href="{{ route('orders.index') }}" class="block py-3 text-[16px]">Pesanan saya</a></li>
                     <li><a href="{{ route('profile.edit') }}" class="block py-3 text-[16px]">Akun saya</a></li>
                 @else
                     <li><a href="{{ route('login') }}" class="block py-3 text-[16px]">Masuk</a></li>

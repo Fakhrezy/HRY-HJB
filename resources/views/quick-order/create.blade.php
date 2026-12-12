@@ -11,7 +11,7 @@
      x-data="quickOrder(@js(['variants' => $variantData, 'qty' => (object) array_filter((array) old('qty', []))]))">
     <div class="border-b border-line pb-8 pt-12">
         <h1 class="font-serif text-[40px] font-normal leading-[48px] tracking-[-0.01em]">Order Cepat</h1>
-        <p class="mt-2 text-[16px] leading-6 text-ink-2">Isi jumlah untuk banyak varian sekaligus dengan harga grosir level {{ $user->resellerLevel?->name ?? '-' }}. Pesanan dicek admin dulu, lalu link bayar dikirim lewat WhatsApp.</p>
+        <p class="mt-2 text-[16px] leading-6 text-ink-2">Isi jumlah untuk banyak varian sekaligus dengan harga grosir level {{ $user->resellerLevel?->name ?? '-' }}. Pesanan dicek admin dulu, lalu link bayar dikirim lewat WhatsApp. <a href="{{ route('orders.index') }}" class="link-underline text-ink">Riwayat pesanan</a></p>
     </div>
 
     @error('order')

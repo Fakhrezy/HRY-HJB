@@ -26,6 +26,7 @@ Route::delete('/keranjang/{item}', [CartController::class, 'destroy'])->whereNum
 Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 Route::post('/midtrans/notification', MidtransNotificationController::class)->name('midtrans.notification');
+Route::get('/pesanan', [OrderController::class, 'index'])->middleware('auth')->name('orders.index');
 Route::get('/pesanan/{order}', [OrderController::class, 'show'])->name('orders.show');
 Route::middleware('throttle:30,1')->group(function () {
     Route::get('/ongkir/tujuan', [ShippingController::class, 'destinations'])->name('shipping.destinations');
