@@ -51,4 +51,14 @@ class QuickOrderTest extends TestCase
             ->assertDontSee('Brand Mati');
         $this->actingAs($user)->get('/')->assertSee('Order Cepat');
     }
+
+    public function test_shipping_form_is_prefilled_from_profile(): void
+    {
+        $user = $this->reseller();
+        $user->fill(['address' => 'Jl. Melati 1', 'destination_id' => '31555', 'destination_label' => 'RAJEG, TANGERANG'])->save();
+
+        $this->actingAs($user)->get('/order-cepat')->assertOk()
+            ->assertSee('value="081234567890"', false)->assertSee('Jl. Melati 1')
+            ->assertSee('RAJEG, TANGERANG')->assertSee('name="destination_id"', false);
+    }
 }

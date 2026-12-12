@@ -6,6 +6,11 @@ export default (init) => ({
     category: '',
     q: '',
 
+    init() {
+        this.$watch('weight', (weight) => this.$dispatch('weight-changed', { weight }));
+        this.$nextTick(() => this.$dispatch('weight-changed', { weight: this.weight }));
+    },
+
     visible(p) {
         const q = this.q.trim().toLowerCase();
         return (!this.brand || p.brand === this.brand)
