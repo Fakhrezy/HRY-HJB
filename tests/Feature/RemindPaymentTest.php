@@ -28,8 +28,10 @@ class RemindPaymentTest extends TestCase
         $this->assertNotNull($due->fresh()->payment_reminded_at);
     }
 
-    public function test_is_scheduled_every_15_minutes(): void
+    public function test_reminder_and_queue_worker_are_scheduled(): void
     {
-        $this->artisan('schedule:list')->expectsOutputToContain('orders:remind-payment');
+        $this->artisan('schedule:list')
+            ->expectsOutputToContain('php artisan orders:remind-payment')
+            ->expectsOutputToContain('php artisan queue:work --stop-when-empty');
     }
 }
