@@ -46,6 +46,7 @@
                     <a href="{{ route('quick-order.create') }}" class="hidden text-[14px] leading-5 hover:text-accent sm:block">Order Cepat</a>
                 @endcan
                 @auth
+                    <a href="{{ route('orders.index') }}" class="hidden text-[14px] leading-5 hover:text-accent sm:block">Pesanan</a>
                     <a href="{{ route('profile.edit') }}" class="hidden items-center gap-2 text-[14px] leading-5 hover:text-accent sm:flex"><svg class="size-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> {{ Str::words(auth()->user()->name, 1, '') }}</a>
                 @else
                     <a href="{{ route('login') }}" class="hidden items-center gap-2 text-[14px] leading-5 hover:text-accent sm:flex"><svg class="size-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Masuk</a>
