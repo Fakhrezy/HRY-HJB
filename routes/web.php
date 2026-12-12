@@ -63,6 +63,15 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
         Route::get('{direction}', 'createMove')->whereIn('direction', ['masuk', 'keluar'])->name('move');
         Route::post('{direction}', 'storeMove')->whereIn('direction', ['masuk', 'keluar']);
     });
+    Route::controller(Admin\OrderController::class)->prefix('pesanan')->name('orders.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('{order:id}', 'show')->name('show');
+        Route::patch('{order:id}/barang', 'updateItems')->name('items');
+        Route::post('{order:id}/konfirmasi', 'confirm')->name('confirm');
+        Route::post('{order:id}/tolak', 'reject')->name('reject');
+        Route::post('{order:id}/batal', 'cancel')->name('cancel');
+        Route::patch('{order:id}/status', 'updateStatus')->name('status');
+    });
     Route::get('permintaan-restock', Admin\RestockRequestController::class)->name('restock-requests');
     Route::resource('produk', Admin\ProductController::class)->except('show', 'destroy')->parameters(['produk' => 'produk']);
     Route::resource('kategori', Admin\CategoryController::class)->except('show')->parameters(['kategori' => 'kategori']);

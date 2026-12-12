@@ -134,10 +134,11 @@ class CheckoutController extends Controller
                 'phone' => $order->phone,
             ],
             'enabled_payments' => ['bca_va', 'bni_va', 'bri_va', 'permata_va', 'other_va', 'qris', 'shopeepay'],
+            // Order mitra: batas bayar dihitung sejak dikonfirmasi admin, bukan sejak dikirim.
             'expiry' => [
-                'start_time' => $order->created_at->timezone('Asia/Jakarta')->format('Y-m-d H:i:s O'),
+                'start_time' => ($order->confirmed_at ?? $order->created_at)->timezone('Asia/Jakarta')->format('Y-m-d H:i:s O'),
                 'unit' => 'minutes',
-                'duration' => (int) $order->created_at->diffInMinutes($order->payment_expires_at),
+                'duration' => (int) ($order->confirmed_at ?? $order->created_at)->diffInMinutes($order->payment_expires_at),
             ],
             'callbacks' => ['finish' => $order->trackingUrl()],
         ];
