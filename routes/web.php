@@ -34,6 +34,8 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::get('/ongkir/tujuan', [ShippingController::class, 'destinations'])->name('shipping.destinations');
     Route::get('/ongkir/tarif', [ShippingController::class, 'rates'])->name('shipping.rates');
 });
+Route::get('/halaman/{page}', fn (string $page) => view("pages.{$page}"))
+    ->whereIn('page', ['cara-pemesanan', 'hubungi-kami', 'tentang-kami', 'syarat-ketentuan', 'panduan-ukuran'])->name('page');
 Route::post('/kabari/{variant}', [RestockRequestController::class, 'store'])->middleware('throttle:5,1')->name('restock.store');
 
 Route::middleware(['auth', 'can:reseller'])->group(function () {
