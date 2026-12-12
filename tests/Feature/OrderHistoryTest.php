@@ -24,4 +24,14 @@ class OrderHistoryTest extends TestCase
             ->assertSee($unpaid->number)->assertSee('Menunggu pembayaran')->assertSee('https://pay.test/snap-123')
             ->assertDontSee($other->number);
     }
+
+    public function test_header_links_to_history_for_logged_in_users_and_guest_tracking_still_works(): void
+    {
+        $order = Order::factory()->create();
+
+        $this->get('/')->assertDontSee(route('orders.index').'"', false);
+        $this->get($order->trackingUrl())->assertOk()->assertSee($order->number);
+        $this->get(route('orders.show', $order))->assertNotFound();
+        $this->actingAs(User::factory()->create())->get('/')->assertSee('href="'.route('orders.index').'"', false);
+    }
 }
