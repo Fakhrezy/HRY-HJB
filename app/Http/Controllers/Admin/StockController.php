@@ -11,6 +11,7 @@ use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Support\Stock;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -47,6 +48,23 @@ class StockController extends Controller
             ->latest('id')->paginate(50);
 
         return view('admin.stock.history', ['movements' => $movements, 'variant' => ProductVariant::with('product')->find($request->query('varian'))]);
+    }
+
+    /** FR-48: barang keluar per kanal dalam periode. Website = sale_web dikurangi stok yang dilepas order batal/kedaluwarsa. */
+    public function recap(Request $request)
+    {
+        $from = Carbon::parse($request->query('dari') ?: today()->startOfMonth())->startOfDay();
+        $to = Carbon::parse($request->query('sampai') ?: today())->endOfDay();
+        $sums = StockMovement::whereBetween('created_at', [$from, $to])
+            ->whereIn('reason', ['sale_web', 'order_released', ...Stock::OUT])
+            ->selectRaw('reason, sum(qty) as total')->groupBy('reason')->pluck('total', 'reason');
+
+        $rows = ['Website (bersih)' => -(int) ($sums['sale_web'] ?? 0) - (int) ($sums['order_released'] ?? 0)];
+        foreach (Stock::OUT as $reason) {
+            $rows[Stock::LABELS[$reason]] = -(int) ($sums[$reason] ?? 0);
+        }
+
+        return view('admin.stock.recap', compact('rows', 'from', 'to'));
     }
 
     public function createMove(string $direction)

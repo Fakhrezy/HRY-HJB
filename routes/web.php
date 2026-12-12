@@ -57,11 +57,13 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::controller(Admin\StockController::class)->prefix('stok')->name('stock.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('riwayat', 'history')->name('history');
+        Route::get('rekap', 'recap')->name('recap');
         Route::get('opname', 'createOpname')->name('opname');
         Route::post('opname', 'storeOpname');
         Route::get('{direction}', 'createMove')->whereIn('direction', ['masuk', 'keluar'])->name('move');
         Route::post('{direction}', 'storeMove')->whereIn('direction', ['masuk', 'keluar']);
     });
+    Route::get('permintaan-restock', Admin\RestockRequestController::class)->name('restock-requests');
     Route::resource('produk', Admin\ProductController::class)->except('show', 'destroy')->parameters(['produk' => 'produk']);
     Route::resource('kategori', Admin\CategoryController::class)->except('show')->parameters(['kategori' => 'kategori']);
 });
