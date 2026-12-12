@@ -33,8 +33,11 @@ class AdminAccessTest extends TestCase
         $reseller->save();
         foreach ($this->adminUrls() as $url) {
             $this->get($url)->assertRedirect('/masuk');
-            $this->actingAs($customer)->get($url)->assertForbidden();
-            $this->actingAs($reseller)->get($url)->assertForbidden();
+        }
+        foreach ([$customer, $reseller] as $user) {
+            foreach ($this->adminUrls() as $url) {
+                $this->actingAs($user)->get($url)->assertForbidden();
+            }
         }
     }
 

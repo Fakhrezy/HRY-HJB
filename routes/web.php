@@ -53,6 +53,8 @@ Route::middleware('auth')->group(function () {
 // Panel admin (design §4.1). Semua rute di sini wajib login + Gate admin.
 Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
+    Route::resource('brand', Admin\BrandController::class)->except('show');
+    Route::resource('kategori', Admin\CategoryController::class)->except('show')->parameters(['kategori' => 'kategori']);
 });
 
 require __DIR__.'/auth.php';
