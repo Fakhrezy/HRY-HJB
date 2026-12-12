@@ -18,12 +18,17 @@ class PaymentStatus
     {
         return DB::transaction(function () use ($order, $tx) {
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            if ($order->status !== 'pending_payment') {
-                return $order->status;
-            }
-
             $status = $tx['transaction_status'] ?? null;
             $paid = $status === 'settlement' || ($status === 'capture' && ($tx['fraud_status'] ?? null) === 'accept');
+
+            if ($order->status !== 'pending_payment') {
+                // ponytail: uang masuk untuk order yang sudah batal/kedaluwarsa hanya dilaporkan; refund diproses manual.
+                if ($paid && in_array($order->status, ['cancelled', 'expired'], true)) {
+                    report(new \RuntimeException("Pembayaran masuk untuk order {$order->number} yang berstatus {$order->status}: cek dan refund manual."));
+                }
+
+                return $order->status;
+            }
 
             if ($paid) {
                 // Stok tidak diubah: sudah ditahan saat checkout. Kuota voucher juga sudah dipesan.

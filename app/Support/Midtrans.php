@@ -43,6 +43,18 @@ class Midtrans
         return $res->json();
     }
 
+    /** Hentikan transaksi pending (dipakai saat admin membatalkan order). 404 = belum ada transaksi, tidak apa-apa. */
+    public static function expire(string $orderId): void
+    {
+        $url = self::production() ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com';
+        $res = self::send(fn () => self::http()->post("{$url}/v2/".rawurlencode($orderId).'/expire'));
+        $code = (string) ($res->json('status_code') ?? $res->status());
+
+        if (! in_array($code, ['200', '407', '404'], true)) {
+            throw new RuntimeException('Expire gagal: '.$code.' '.$res->json('status_message'));
+        }
+    }
+
     /** signature_key = sha512(order_id + status_code + gross_amount + server_key). */
     public static function validSignature(array $n): bool
     {

@@ -27,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
         // Login dan daftar sama-sama memicu Login: keranjang tamu digabung ke akun (FR-15).
         Event::listen(Login::class, fn (Login $e) => ShoppingCart::mergeGuestInto($e->user));
 
+        Gate::define('admin', fn (User $user) => $user->isAdmin());
         Gate::define('reseller', fn (User $user) => $user->isApprovedReseller());
     }
 }

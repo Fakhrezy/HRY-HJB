@@ -18,6 +18,18 @@ class Stock
         'sale_tiktok', 'sale_marketplace_other', 'sale_offline', 'damaged', 'opname',
     ];
 
+    public const LABELS = [
+        'restock' => 'Barang masuk / restock', 'return' => 'Retur', 'sale_web' => 'Penjualan website',
+        'order_released' => 'Order batal/kedaluwarsa', 'sale_whatsapp' => 'Penjualan WhatsApp', 'sale_shopee' => 'Penjualan Shopee',
+        'sale_tiktok' => 'Penjualan TikTok Shop', 'sale_marketplace_other' => 'Marketplace lain', 'sale_offline' => 'Penjualan offline',
+        'damaged' => 'Rusak / hilang', 'opname' => 'Stock opname',
+    ];
+
+    /** Alasan yang boleh dipilih admin di form Barang Masuk / Keluar (FR-46). */
+    public const IN = ['restock', 'return'];
+
+    public const OUT = ['sale_whatsapp', 'sale_shopee', 'sale_tiktok', 'sale_marketplace_other', 'sale_offline', 'damaged'];
+
     public static function move(
         ProductVariant $variant,
         int $qty,

@@ -12,6 +12,7 @@ use App\Http\Controllers\QuickOrderController;
 use App\Http\Controllers\RestockRequestController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\VoucherController;
+use App\Http\Controllers\Admin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -47,6 +48,40 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+// Panel admin (design §4.1). Semua rute di sini wajib login + Gate admin.
+Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', Admin\DashboardController::class)->name('dashboard');
+    Route::resource('brand', Admin\BrandController::class)->except('show');
+    Route::controller(Admin\StockController::class)->prefix('stok')->name('stock.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('riwayat', 'history')->name('history');
+        Route::get('rekap', 'recap')->name('recap');
+        Route::get('opname', 'createOpname')->name('opname');
+        Route::post('opname', 'storeOpname');
+        Route::get('{direction}', 'createMove')->whereIn('direction', ['masuk', 'keluar'])->name('move');
+        Route::post('{direction}', 'storeMove')->whereIn('direction', ['masuk', 'keluar']);
+    });
+    Route::controller(Admin\OrderController::class)->prefix('pesanan')->name('orders.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('{order:id}', 'show')->name('show');
+        Route::patch('{order:id}/barang', 'updateItems')->name('items');
+        Route::post('{order:id}/konfirmasi', 'confirm')->name('confirm');
+        Route::post('{order:id}/tolak', 'reject')->name('reject');
+        Route::post('{order:id}/batal', 'cancel')->name('cancel');
+        Route::patch('{order:id}/status', 'updateStatus')->name('status');
+    });
+    Route::get('reseller', [Admin\ResellerController::class, 'index'])->name('resellers.index');
+    Route::post('reseller/{reseller}/setujui', [Admin\ResellerController::class, 'approve'])->name('resellers.approve');
+    Route::post('reseller/{reseller}/tolak', [Admin\ResellerController::class, 'reject'])->name('resellers.reject');
+    Route::resource('level-reseller', Admin\ResellerLevelController::class)->except('show');
+    Route::resource('voucher', Admin\VoucherController::class)->except('show');
+    Route::get('pengaturan', [Admin\SettingController::class, 'edit'])->name('settings');
+    Route::put('pengaturan', [Admin\SettingController::class, 'update']);
+    Route::get('permintaan-restock', Admin\RestockRequestController::class)->name('restock-requests');
+    Route::resource('produk', Admin\ProductController::class)->except('show', 'destroy')->parameters(['produk' => 'produk']);
+    Route::resource('kategori', Admin\CategoryController::class)->except('show')->parameters(['kategori' => 'kategori']);
 });
 
 require __DIR__.'/auth.php';

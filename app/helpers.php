@@ -1,11 +1,21 @@
 <?php
 
+if (! function_exists('setting')) {
+    /** Nilai pengaturan toko (tabel settings, di-cache); null/kosong → $default. */
+    function setting(string $key, mixed $default = null): mixed
+    {
+        $value = App\Models\Setting::cached()[$key] ?? null;
+
+        return $value === null || $value === '' ? $default : $value;
+    }
+}
+
 if (! function_exists('admin_notifiable')) {
-    /** Penerima notifikasi admin: ADMIN_EMAIL + WHATSAPP_ADMIN_PHONE dari .env. */
+    /** Penerima notifikasi admin: ADMIN_EMAIL + nomor WA dari Pengaturan (cadangan: WHATSAPP_ADMIN_PHONE). */
     function admin_notifiable(): Illuminate\Notifications\AnonymousNotifiable
     {
         return Illuminate\Support\Facades\Notification::route('mail', config('app.admin_email'))
-            ->route('whatsapp', config('services.whatsapp.admin_phone'));
+            ->route('whatsapp', setting('admin_whatsapp', config('services.whatsapp.admin_phone')));
     }
 }
 
