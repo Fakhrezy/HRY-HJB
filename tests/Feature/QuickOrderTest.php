@@ -36,7 +36,7 @@ class QuickOrderTest extends TestCase
 
     private function reseller(string $status = 'approved'): User
     {
-        $level = ResellerLevel::create(['name' => 'Gold', 'discount_percent' => 20]);
+        $level = ResellerLevel::firstOrCreate(['name' => 'Gold'], ['discount_percent' => 20]);
 
         return User::factory()->create(['phone' => '6281234567890'])
             ->forceFill(['role' => 'reseller', 'reseller_status' => $status, 'reseller_level_id' => $level->id]);
@@ -119,7 +119,11 @@ class QuickOrderTest extends TestCase
     {
         $v = $this->variant(3);
 
+        $this->post('/order-cepat', $this->form([$v->id => 1]))->assertRedirect('/masuk');
         $this->actingAs(User::factory()->create())->post('/order-cepat', $this->form([$v->id => 1]))->assertForbidden();
+        foreach (['pending', 'rejected'] as $status) {
+            $this->actingAs(tap($this->reseller($status))->save())->post('/order-cepat', $this->form([$v->id => 1]))->assertForbidden();
+        }
         $this->assertSame(0, Order::count());
     }
 
