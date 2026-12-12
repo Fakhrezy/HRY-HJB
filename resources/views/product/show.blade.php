@@ -102,6 +102,24 @@
                     </div>
                 </form>
 
+                {{-- FR-31: favorit (form terpisah dari form keranjang) --}}
+                @auth
+                    @php($fav = auth()->user()->favorites()->whereKey($product->id)->exists())
+                    <form method="POST" action="{{ route($fav ? 'favorites.destroy' : 'favorites.store', $product) }}" class="mt-3">
+                        @csrf
+                        @if ($fav) @method('DELETE') @endif
+                        <button class="inline-flex items-center gap-2 text-[14px] leading-5 hover:text-accent" aria-pressed="{{ $fav ? 'true' : 'false' }}">
+                            <svg @class(['size-5 stroke-current', 'fill-accent text-accent' => $fav, 'fill-none' => ! $fav]) viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                            {{ $fav ? 'Tersimpan di favorit' : 'Simpan ke favorit' }}
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="mt-3 inline-block text-[14px] leading-5 text-ink-2 underline underline-offset-4">Masuk untuk menyimpan ke favorit</a>
+                @endauth
+                @if (session('favorite'))
+                    <p class="mt-2 text-[14px] leading-5 text-success" role="status">{{ session('favorite') }}</p>
+                @endif
+
                 @if (session('restock'))
                     <p class="mt-4 bg-success-subtle px-4 py-3 text-[14px] leading-5 text-success" role="status">{{ session('restock') }}</p>
                 @endif
