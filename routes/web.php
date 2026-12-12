@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::resource('brand', Admin\BrandController::class)->except('show');
+    Route::resource('produk', Admin\ProductController::class)->except('show', 'destroy')->parameters(['produk' => 'produk']);
     Route::resource('kategori', Admin\CategoryController::class)->except('show')->parameters(['kategori' => 'kategori']);
 });
 
