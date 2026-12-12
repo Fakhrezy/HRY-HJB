@@ -35,6 +35,13 @@ return [
         ],
     ],
 
+    // Pembayaran: Midtrans Snap. Sandbox selama MIDTRANS_IS_PRODUCTION=false.
+    'midtrans' => [
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
+    ],
+
     // Ongkir: Komerce (RajaOngkir) Shipping Cost API. Kode penyedia hanya di App\Support\ShippingRates.
     'rajaongkir' => [
         'url' => env('RAJAONGKIR_URL', 'https://rajaongkir.komerce.id/api/v1'),

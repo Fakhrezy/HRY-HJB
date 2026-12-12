@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Order;
+use App\Models\Product;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Terapkan status transaksi Midtrans ke order (webhook & orders:expire), design §3.3 langkah 4.
+ * Idempoten: order dikunci, dan hanya order pending_payment yang diubah, jadi stok tidak dilepas dua kali.
+ */
+class PaymentStatus
+{
+    /** @return string status order setelah diproses */
+    public static function apply(Order $order, array $tx): string
+    {
+        return DB::transaction(function () use ($order, $tx) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($order->status !== 'pending_payment') {
+                return $order->status;
+            }
+
+            $status = $tx['transaction_status'] ?? null;
+            $paid = $status === 'settlement' || ($status === 'capture' && ($tx['fraud_status'] ?? null) === 'accept');
+
+            if ($paid) {
+                // Stok tidak diubah: sudah ditahan saat checkout. Kuota voucher juga sudah dipesan.
+                $order->update([
+                    'status' => 'paid',
+                    'paid_at' => now(),
+                    'payment_type' => $tx['payment_type'] ?? null,
+                    'midtrans_transaction_id' => $tx['transaction_id'] ?? null,
+                ]);
+                foreach ($order->items()->with('variant')->get() as $item) {
+                    if ($item->variant) {
+                        Product::whereKey($item->variant->product_id)->increment('sold_count', $item->qty);
+                    }
+                }
+                // TODO Fase 7: notifikasi OrderPaid (afterCommit)
+            } elseif (in_array($status, ['expire', 'cancel', 'deny'], true)) {
+                $order->update(['status' => $status === 'expire' ? 'expired' : 'cancelled']);
+                $order->release();
+            }
+
+            return $order->status;
+        });
+    }
+}
