@@ -38,6 +38,7 @@ class Order extends Model
     {
         return [
             'payment_expires_at' => 'datetime',
+            'payment_reminded_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'paid_at' => 'datetime',
         ];

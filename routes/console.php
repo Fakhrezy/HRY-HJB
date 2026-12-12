@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 // Cadangan jika webhook Midtrans tidak datang (design §3.3). Butuh cron cPanel: * * * * * php artisan schedule:run
 Schedule::command('orders:expire')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('orders:remind-payment')->everyFifteenMinutes()->withoutOverlapping();
