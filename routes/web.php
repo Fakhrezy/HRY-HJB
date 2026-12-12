@@ -72,6 +72,9 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
         Route::post('{order:id}/batal', 'cancel')->name('cancel');
         Route::patch('{order:id}/status', 'updateStatus')->name('status');
     });
+    Route::get('reseller', [Admin\ResellerController::class, 'index'])->name('resellers.index');
+    Route::post('reseller/{reseller}/setujui', [Admin\ResellerController::class, 'approve'])->name('resellers.approve');
+    Route::post('reseller/{reseller}/tolak', [Admin\ResellerController::class, 'reject'])->name('resellers.reject');
     Route::get('permintaan-restock', Admin\RestockRequestController::class)->name('restock-requests');
     Route::resource('produk', Admin\ProductController::class)->except('show', 'destroy')->parameters(['produk' => 'produk']);
     Route::resource('kategori', Admin\CategoryController::class)->except('show')->parameters(['kategori' => 'kategori']);
