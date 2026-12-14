@@ -55,11 +55,14 @@ class Midtrans
         }
     }
 
-    /** signature_key = sha512(order_id + status_code + gross_amount + server_key). */
+    /**
+     * signature_key = sha512(order_id + status_code + gross_amount + Signature Secret Key).
+     * Sejak 28 Okt 2026 kunci ini terpisah dari Server Key; akun lama memakai nilai yang sama dengan Server Key default.
+     */
     public static function validSignature(array $n): bool
     {
-        // Gagal tertutup: tanpa server key, hash bisa dihitung siapa saja.
-        $key = config('services.midtrans.server_key');
+        // Gagal tertutup: tanpa kunci, hash bisa dihitung siapa saja.
+        $key = config('services.midtrans.signature_key') ?: config('services.midtrans.server_key');
         if (! is_string($key) || $key === '') {
             return false;
         }

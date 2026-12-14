@@ -50,4 +50,13 @@ class MidtransTest extends TestCase
         $this->assertFalse(Midtrans::validSignature(['signature_key' => 'salah'] + $n));
         $this->assertFalse(Midtrans::validSignature(array_diff_key($n, ['signature_key' => 1])));
     }
+
+    public function test_signature_uses_signature_secret_key_when_set(): void
+    {
+        config(['services.midtrans.signature_key' => 'sig-secret']);
+        $n = ['order_id' => 'HRY-1', 'status_code' => '200', 'gross_amount' => '716400.00'];
+
+        $this->assertTrue(Midtrans::validSignature($n + ['signature_key' => hash('sha512', 'HRY-1200716400.00sig-secret')]));
+        $this->assertFalse(Midtrans::validSignature($n + ['signature_key' => hash('sha512', 'HRY-1200716400.00SB-Mid-server-test')]));
+    }
 }

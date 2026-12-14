@@ -39,6 +39,8 @@ return [
     'midtrans' => [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        // Untuk cek signature_key notifikasi. Kosong = pakai server_key (akun sebelum 28 Okt 2026).
+        'signature_key' => env('MIDTRANS_SIGNATURE_KEY'),
         'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
     ],
 
