@@ -26,6 +26,10 @@
         <nav class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[14px] leading-5" aria-label="Menu akun">
             <a href="{{ route('orders.index') }}" class="link-underline">Riwayat pesanan</a>
             <a href="{{ route('favorites.index') }}" class="link-underline">Favorit</a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button class="link-underline text-ink-2">Keluar</button>
+            </form>
         </nav>
     </div>
 
