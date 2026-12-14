@@ -47,7 +47,16 @@
                 @endcan
                 @auth
                     <a href="{{ route('orders.index') }}" class="hidden text-[14px] leading-5 hover:text-accent sm:block">Pesanan</a>
-                    <a href="{{ route('profile.edit') }}" class="hidden items-center gap-2 text-[14px] leading-5 hover:text-accent sm:flex"><svg class="size-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> {{ Str::words(auth()->user()->name, 1, '') }}</a>
+                    <div x-data="{ menu: false }" @keydown.escape="menu = false" @click.outside="menu = false" class="relative hidden sm:block">
+                        <button type="button" @click="menu = !menu" :aria-expanded="menu.toString()" aria-controls="account-menu" class="flex items-center gap-2 text-[14px] leading-5 hover:text-accent"><svg class="size-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> {{ Str::words(auth()->user()->name, 1, '') }}<svg class="size-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+                        <div id="account-menu" x-show="menu" x-cloak x-transition.opacity class="absolute right-0 z-30 mt-3 w-48 border border-line-strong bg-surface py-2 shadow-sm">
+                            <a href="{{ route('profile.edit') }}" class="block px-4 py-2 text-[14px] leading-5 hover:bg-warm">Detail profil</a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button class="block w-full px-4 py-2 text-left text-[14px] leading-5 hover:bg-warm">Keluar</button>
+                            </form>
+                        </div>
+                    </div>
                 @else
                     <a href="{{ route('login') }}" class="hidden items-center gap-2 text-[14px] leading-5 hover:text-accent sm:flex"><svg class="size-5 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Masuk</a>
                 @endauth
@@ -69,7 +78,13 @@
                 @endcan
                 @auth
                     <li><a href="{{ route('orders.index') }}" class="block py-3 text-[16px]">Pesanan saya</a></li>
-                    <li><a href="{{ route('profile.edit') }}" class="block py-3 text-[16px]">Akun saya</a></li>
+                    <li><a href="{{ route('profile.edit') }}" class="block py-3 text-[16px]">Detail profil</a></li>
+                    <li>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="block w-full py-3 text-left text-[16px]">Keluar</button>
+                        </form>
+                    </li>
                 @else
                     <li><a href="{{ route('login') }}" class="block py-3 text-[16px]">Masuk</a></li>
                     <li><a href="{{ url('/daftar-reseller') }}" class="block py-3 text-[16px]">Daftar Reseller</a></li>
