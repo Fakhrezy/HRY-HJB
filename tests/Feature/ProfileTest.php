@@ -43,6 +43,26 @@ class ProfileTest extends TestCase
         $this->assertNull($user->email_verified_at);
     }
 
+    public function test_phone_and_address_are_saved_normalized(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch('/profile', [
+            'name' => $user->name, 'email' => $user->email,
+            'phone' => '0812-3456 7890', 'address' => 'Jl. Melati 1',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('6281234567890', $user->refresh()->phone);
+        $this->assertSame('Jl. Melati 1', $user->address);
+        $this->actingAs($user)->get('/profile')->assertSee('value="081234567890"', false);
+
+        $this->actingAs($user)->patch('/profile', ['name' => $user->name, 'email' => $user->email, 'phone' => '12345'])
+            ->assertSessionHasErrors('phone');
+        $this->actingAs($user)->patch('/profile', ['name' => $user->name, 'email' => $user->email, 'phone' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertNull($user->refresh()->phone);
+    }
+
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
     {
         $user = User::factory()->create();
