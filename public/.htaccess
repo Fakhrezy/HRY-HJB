@@ -5,6 +5,13 @@
 
     RewriteEngine On
 
+    # Paksa HTTPS di produksi (lokal .test/localhost dan validasi AutoSSL dikecualikan)
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteCond %{HTTP_HOST} !(^localhost|^127\.0\.0\.1|\.test)(:\d+)?$ [NC]
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
