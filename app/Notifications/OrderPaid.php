@@ -33,7 +33,7 @@ class OrderPaid extends ShopNotification
         $o = $this->order;
 
         return $this->toAdmin
-            ? "💰 Pesanan dibayar: {$o->number}\n{$o->recipient_name} · {$o->phone}\nTotal ".rupiah($o->total)." · {$o->courier_name}"
+            ? "💰 Pesanan dibayar: {$o->number}\n{$o->recipient_name} · {$o->phone}\nAlamat: {$o->address}, {$o->destination_label}\nTotal ".rupiah($o->total)." · {$o->courier_name}"
             : "Halo {$o->recipient_name}, pembayaran pesanan {$o->number} sebesar ".rupiah($o->total)." sudah kami terima. Terima kasih! 🙏\nLacak pesanan: ".$o->trackingUrl();
     }
 }
