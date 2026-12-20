@@ -24,7 +24,9 @@
                 <div class="mx-auto grid max-w-[1056px] grid-cols-3 gap-y-8 lg:grid-cols-6">
                     @foreach ($categories as $cat)
                         <a href="{{ url('/katalog/'.$cat->slug) }}" @class(['group flex flex-col items-center gap-3 px-4', 'border-l border-line-strong/40' => ! $loop->first])>
-                            <div class="size-16 rounded-full bg-photo transition-transform duration-200 group-hover:scale-105" aria-hidden="true"></div>
+                            <div class="flex size-16 items-center justify-center rounded-full bg-photo text-ink transition duration-200 group-hover:scale-105 group-hover:text-accent" aria-hidden="true">
+                                <x-category-icon :slug="$cat->slug" class="size-10" />
+                            </div>
                             <div class="text-center">
                                 <p class="text-[14px] font-medium leading-5 group-hover:text-accent">{{ $cat->name }}</p>
                                 <p class="text-[12px] leading-4 text-ink-2">{{ $cat->products_count }} item</p>

@@ -23,4 +23,14 @@ class HomeTest extends TestCase
             ->assertDontSee('Pashmina Voile Aisha')
             ->assertSee('Bergabung sebagai Reseller Hureeya');
     }
+
+    public function test_home_categories_use_icons_matching_slug_with_fallback(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        \App\Models\Category::where('slug', 'khimar')->update(['slug' => 'kategori-baru']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeInOrder(['data-icon="pashmina"', 'Pashmina', 'data-icon="hijab"', 'Bergo', 'data-icon="tag"', 'Khimar'], false);
+    }
 }
