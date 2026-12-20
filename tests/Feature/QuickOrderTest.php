@@ -148,6 +148,7 @@ class QuickOrderTest extends TestCase
                 && str_contains($wa, "Mitra: {$user->name} (Gold) · 081234567890")
                 && str_contains($wa, "- Gamis Linen Aira · {$a->color} · {$a->size} × 6")
                 && str_contains($wa, "- Pashmina Silk Voile · {$b->color} · {$b->size} × 12")
+                && str_contains($wa, "Alamat: {$order->address}, {$order->destination_label}")
                 && str_contains($wa, 'Total 18 pcs · Rp 1.440.000 + ongkir J&T Express EZ Rp 45.000')
                 && str_contains($wa, url('/admin/pesanan/'.$order->id));
         });

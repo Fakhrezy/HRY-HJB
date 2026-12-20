@@ -77,6 +77,7 @@ class NotificationTest extends TestCase
             [new ResellerRejected($user, 'Data belum lengkap'), 'Data belum lengkap'],
             [new OrderPaid($order), $order->trackingUrl()],
             [new OrderPaid($order, true), $order->number],
+            [new OrderPaid($order, true), "Alamat: {$order->address}, {$order->destination_label}"],
             [new OrderShipped($order), 'JT0001'],
             [new PaymentReminder($order), $order->payment_url],
             [new BackInStock($variant), 'Pashmina Silk Taupe/All size'],

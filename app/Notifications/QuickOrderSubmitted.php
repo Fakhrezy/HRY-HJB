@@ -22,6 +22,7 @@ class QuickOrderSubmitted extends ShopNotification
         return [
             "🧾 Order Mitra {$o->number}",
             'Mitra: '.($o->user?->name ?? $o->recipient_name).($level ? " ({$level})" : '').' · 0'.substr($o->phone, 2),
+            "Alamat: {$o->address}, {$o->destination_label}",
             ...$o->items->map(fn ($i) => "- {$i->product_name} · {$i->color} · {$i->size} × {$i->qty}"),
             "Total {$o->items->sum('qty')} pcs · ".rupiah($o->subtotal)." + ongkir {$o->courier_name} {$o->courier_service} ".rupiah($o->shipping_cost),
         ];
